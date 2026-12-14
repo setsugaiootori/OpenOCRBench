@@ -1,0 +1,265 @@
+---
+import '../styles/global.css';
+import { t, localizePath, switchLocalePath, type Locale } from '../i18n/translations';
+import { getCanonicalUrl, getAlternateUrls, getOgImageUrl } from '../lib/seo';
+
+interface Props {
+  title: string;
+  description: string;
+  locale: Locale;
+  pathname?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const { title, description, locale, pathname = Astro.url.pathname, jsonLd } = Astro.props;
+const canonical = getCanonicalUrl(pathname, Astro.site);
+const alternates = getAlternateUrls(pathname, Astro.site);
+const ogImage = getOgImageUrl(Astro.site);
+const cfToken = (import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN || '').trim();
+const otherLocale: Locale = locale === 'en' ? 'zh' : 'en';
+const switchUrl = switchLocalePath(pathname, otherLocale);
+
+const navItems = [
+  { label: t(locale, 'navLeaderboard'), href: localizePath(locale, '/'), match: localizePath(locale, '/') },
+  { label: t(locale, 'navDiffLab'), href: `${localizePath(locale, '/')}#diff-inspector`, match: '' },
+  { label: t(locale, 'navTool'), href: localizePath(locale, '/tool'), match: localizePath(locale, '/tool') },
+  { label: t(locale, 'navCompare'), href: localizePath(locale, '/compare'), match: localizePath(locale, '/compare') },
+  { label: t(locale, 'navMethodology'), href: localizePath(locale, '/methodology'), match: localizePath(locale, '/methodology') },
+];
+
+const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+---
+
+<!doctype html>
+<html lang={locale === 'zh' ? 'zh-CN' : 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-site-verification" content="I4ROozCo25KfTBsbPL-jp0JAtEe06jeistZeshvy2EE" />
+    <meta name="google-site-verification" content="GxNmnY39_-zsvez7xUB8SmjUGq-6wZtwsgeDr_1Cxd4" />
+    <meta name="google-adsense-account" content="ca-pub-8277773151444134" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script
+      is:inline
+      async
+      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8277773151444134"
+      crossorigin="anonymous"
+    ></script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={alternates.en} />
+    <link rel="alternate" hreflang="zh-CN" href={alternates.zh} />
+    <link rel="alternate" hreflang="x-default" href={alternates.xDefault} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OpenOCRBench" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="OpenOCRBench: 10 Open-Source OCR Engines Benchmarked on NVIDIA L4" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    {jsonLdList.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
+    {cfToken && (
+      <script
+        is:inline
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: cfToken })}
+      ></script>
+    )}
+  </head>
+  <body class="antialiased selection:bg-blue-100 selection:text-blue-900">
+    <!-- Single-line Borderless Header (acquires surface separation on scroll) -->
+    <header id="ocr-header" class="site-header sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        <a href={localizePath(locale, '/')} class="flex items-center gap-2.5 group shrink-0">
+          <img src="/favicon.svg" alt="" width="28" height="28" class="w-7 h-7 rounded-md" />
+          <span class="font-extrabold tracking-tight text-[#0b1220] text-xl group-hover:text-[#1447e6] link-interactive">
+            OpenOCR<span class="text-[#1447e6]">Bench</span>
+          </span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-1" aria-label="Primary navigation">
+          {navItems.map((item) => {
+            const isActive =
+              item.match !== '' &&
+              (pathname === item.match ||
+                (item.match !== '/' && item.match !== '/zh/' && pathname.startsWith(item.match)));
+            return (
+              <a
+                href={item.href}
+                class:list={[
+                  'px-3 py-1.5 rounded-md text-[0.875rem] whitespace-nowrap link-interactive',
+                  isActive
+                    ? 'text-[#1447e6] font-semibold'
+                    : 'text-[#344054] hover:text-[#0b1220] font-medium',
+                ]}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <a
+            href={switchUrl}
+            class="px-3 py-1.5 rounded-md text-[0.8125rem] font-semibold border border-[#bcc7d6] bg-white text-[#0b1220] hover:border-[#1447e6] hover:text-[#1447e6] link-interactive"
+            title={locale === 'en' ? '切换到中文版' : 'Switch to English'}
+          >
+            {locale === 'en' ? '中文' : 'EN'}
+          </a>
+          <button
+            id="mobile-menu-btn"
+            type="button"
+            aria-label="Toggle menu"
+            class="md:hidden p-2 rounded-md border border-[#bcc7d6] bg-white text-[#0b1220]"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile nav drawer -->
+      <div id="mobile-menu" class="hidden md:hidden border-t border-[#d5dce6] bg-white px-4 py-3 space-y-1">
+        {navItems.map((item) => (
+          <a
+            href={item.href}
+            class="block px-3 py-2 rounded-md text-[0.9375rem] font-medium text-[#0b1220] hover:bg-[#f3f5f9]"
+          >
+            {item.label}
+          </a>
+        ))}
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <!-- Cool Architectural Silver Footer -->
+    <footer class="mt-20 border-t border-[#d5dce6] bg-[#f3f5f9]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+        <!-- B2B Private OCR Deployment, Custom Eval & Vendor Sponsorship Strip -->
+        <div class="rounded-xl border border-[#cfd8e3] bg-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-[0.875rem] font-semibold text-[#0b1220]">
+              {locale === 'zh'
+                ? '需要私有化开源 OCR 文档解析部署、定制业务评测或厂商赞助？'
+                : 'Need private self-hosted OCR deployment, custom document evals, or vendor sponsorship?'}
+            </div>
+            <p class="text-[0.8125rem] text-[#475467]">
+              {locale === 'zh'
+                ? '提供 MinerU / Docling / GLM-OCR / DeepSeek-OCR 私有 GPU 部署、财务/合同/复杂表格定制基准测试与独立测评合作。'
+                : 'Air-gapped L4/4090 deployment for MinerU, Docling, GLM-OCR & VLM parsers, private PDF benchmarking, and verified sponsor slots.'}
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <a
+              href="mailto:contact@openbench.cv?subject=OpenOCRBench%20Private%20Deployment%20%2F%20Sponsorship"
+              class="px-3.5 py-2 rounded-lg bg-[#0b1220] hover:bg-[#1447e6] text-white text-[0.8125rem] font-semibold whitespace-nowrap link-interactive"
+            >
+              {locale === 'zh' ? '商务与部署咨询' : 'Contact Us'}
+            </a>
+            <a
+              href="https://github.com/setsugaiootori/OpenOCRBench"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-3 py-2 rounded-lg border border-[#bcc7d6] bg-white hover:border-[#1447e6] text-[#0b1220] text-[0.8125rem] font-semibold whitespace-nowrap link-interactive"
+            >
+              GitHub
+            </a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+          <div class="md:col-span-5 space-y-3">
+            <div class="flex items-center gap-2.5">
+              <img src="/favicon.svg" alt="" width="24" height="24" class="rounded" />
+              <span class="font-bold text-lg text-[#0b1220]">OpenOCRBench</span>
+            </div>
+            <p class="meta-copy max-w-xl">
+              {t(locale, 'footerNote')}
+            </p>
+            <p class="meta-copy">
+              © 2026 OpenOCRBench · MIT Evaluation Scripts &amp; Synthetic Benchmark PDFs
+            </p>
+          </div>
+
+          <div class="md:col-span-2">
+            <h3 class="text-[0.8125rem] font-semibold text-[#0b1220] mb-3">
+              {t(locale, 'footerLinksTitle')}
+            </h3>
+            <ul class="space-y-2 text-[0.875rem] text-[#344054]">
+              <li><a href={localizePath(locale, '/')} class="hover:text-[#1447e6] link-interactive">{t(locale, 'navLeaderboard')}</a></li>
+              <li><a href={localizePath(locale, '/tool')} class="hover:text-[#1447e6] link-interactive">{t(locale, 'navTool')}</a></li>
+              <li><a href={localizePath(locale, '/compare')} class="hover:text-[#1447e6] link-interactive">{t(locale, 'navCompare')}</a></li>
+              <li><a href={localizePath(locale, '/methodology')} class="hover:text-[#1447e6] link-interactive">{t(locale, 'navMethodology')}</a></li>
+            </ul>
+          </div>
+
+          <div class="md:col-span-3">
+            <h3 class="text-[0.8125rem] font-semibold text-[#0b1220] mb-3">
+              {t(locale, 'footerCompareTitle')}
+            </h3>
+            <ul class="space-y-2 text-[0.875rem] text-[#344054]">
+              <li><a href={localizePath(locale, '/compare/docling-vs-mineru')} class="hover:text-[#1447e6] link-interactive">Docling vs MinerU</a></li>
+              <li><a href={localizePath(locale, '/compare/paddleocr-vl-vs-glm-ocr')} class="hover:text-[#1447e6] link-interactive">PaddleOCR-VL vs GLM-OCR</a></li>
+              <li><a href={localizePath(locale, '/compare/olmocr-2-vs-chandra')} class="hover:text-[#1447e6] link-interactive">olmOCR-2 vs Chandra 2</a></li>
+              <li><a href={localizePath(locale, '/compare/chandra-vs-dots-ocr')} class="hover:text-[#1447e6] link-interactive">Chandra 2 vs dots.ocr</a></li>
+              <li><a href={localizePath(locale, '/compare/glm-ocr-vs-deepseek-ocr')} class="hover:text-[#1447e6] link-interactive">GLM-OCR vs DeepSeek-OCR</a></li>
+              <li><a href={localizePath(locale, '/compare/docling-vs-mistral-ocr')} class="hover:text-[#1447e6] link-interactive">Docling vs Mistral OCR 2</a></li>
+            </ul>
+          </div>
+
+          <div class="md:col-span-2">
+            <h3 class="text-[0.8125rem] font-semibold text-[#0b1220] mb-3">
+              {t(locale, 'footerTrustTitle')}
+            </h3>
+            <ul class="space-y-2 text-[0.875rem] text-[#344054]">
+              <li><a href={localizePath(locale, '/about')} class="hover:text-[#1447e6] link-interactive">{t(locale, 'navAbout')}</a></li>
+              <li><a href={localizePath(locale, '/privacy')} class="hover:text-[#1447e6] link-interactive">{t(locale, 'navPrivacy')}</a></li>
+              <li><a href={locale === 'zh' ? 'https://openbench.cv/zh' : 'https://openbench.cv/'} class="font-semibold text-[#1447e6] hover:underline">OpenVoiceBench</a></li>
+              <li><a href="https://ink.openbench.cv/" class="hover:text-[#1447e6] link-interactive">{locale === 'zh' ? '墨斩 Ink Ricochet' : 'Ink Ricochet'}</a></li>
+              <li><a href="https://type.openbench.cv/" class="hover:text-[#1447e6] link-interactive">{locale === 'zh' ? '词刃 LEXISLASH' : 'LEXISLASH'}</a></li>
+              <li><a href="mailto:contact@openbench.cv" class="text-[0.8125rem] text-[#475467] hover:text-[#1447e6] link-interactive">contact@openbench.cv</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      const btn = document.getElementById('mobile-menu-btn');
+      const menu = document.getElementById('mobile-menu');
+      btn?.addEventListener('click', () => {
+        menu?.classList.toggle('hidden');
+      });
+
+      const hdr = document.getElementById('ocr-header');
+      if (hdr) {
+        const syncScroll = () => {
+          hdr.dataset.scrolled = window.scrollY > 12 ? 'true' : 'false';
+        };
+        syncScroll();
+        window.addEventListener('scroll', syncScroll, { passive: true });
+      }
+    </script>
+  </body>
+</html>

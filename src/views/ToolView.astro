@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ZeroUploadPdfTool from '../components/ZeroUploadPdfTool.astro';
+import AffiliateCtaBox from '../components/AffiliateCtaBox.astro';
+import { localizePath, type Locale } from '../i18n/translations';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+
+const title = isZh
+  ? '零上传浏览器 PDF 转 Markdown + 本地 PII 隐私脱敏工具 | OpenOCRBench'
+  : 'Zero-Upload Browser PDF-to-Markdown Converter + Local PII Redactor | OpenOCRBench';
+const description = isZh
+  ? '100% 浏览器本地离线运行的 PDF 转 Markdown 与敏感信息脱敏工具，内置 pdfjs-dist 引擎，实时脱敏邮箱、手机号、身份证/税号、银行账号、API 密钥与 IP，支持一键测试样本发票。'
+  : 'Convert PDFs to clean Markdown and automatically redact emails, phones, SSN/CN IDs, bank accounts, API keys, and IPs 100% client-side in your browser with zero file uploads.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'OpenOCRBench Zero-Upload PDF-to-Markdown + Local PII Redactor',
+  applicationCategory: 'UtilityApplication',
+  operatingSystem: 'Any modern web browser',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description,
+};
+---
+
+<BaseLayout title={title} description={description} locale={locale} jsonLd={jsonLd}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+    <div class="max-w-3xl space-y-2">
+      <span class="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+        {isZh ? '隐私安全 · 纯前端离线引擎' : 'Zero-Upload Privacy Tool · 100% In-Browser'}
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950">
+        {isZh ? '零上传浏览器 PDF 转 Markdown + 本地 PII 隐私脱敏器' : 'Zero-Upload PDF-to-Markdown + Local PII Redactor'}
+      </h1>
+      <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+        {isZh
+          ? '专为企业法务、金融分析师与 AI 工程师打造：将本地 PDF 瞬间转为带标题与表格的干净 Markdown，同时在浏览器内自动抹除敏感个人与财务信息，安全无忧地喂给任意大模型。'
+          : 'Built for privacy-conscious engineers, analysts, and legal teams: convert native PDFs into structured Markdown and automatically scrub emails, phone numbers, tax/resident IDs, bank details, API secrets, and IP addresses entirely inside your browser.'}
+      </p>
+    </div>
+
+    <ZeroUploadPdfTool locale={locale} />
+
+    <!-- Privacy & Scanned PDF Honest Guidance -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="paper-card p-6 space-y-2.5">
+        <h2 class="text-base font-bold text-slate-950">
+          {isZh ? '为什么本工具绝对不会泄露您的文档？' : 'How Do We Guarantee Zero Uploads?'}
+        </h2>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          {isZh
+            ? '我们直接将 pdfjs-dist 与本地 Worker 脚本打包托管在静态站点同源目录（/vendor/pdf.worker.min.mjs）。文件通过浏览器 FileReader / ArrayBuffer 直接在您设备的 RAM 中完成坐标聚类、表格重构与正则脱敏，不发起任何 POST 上传请求。'
+            : 'We bundle pdfjs-dist and serve its Web Worker locally from our static origin (/vendor/pdf.worker.min.mjs). Your PDF is read via local ArrayBuffer directly in browser RAM—never posted to a backend server or third-party API.'}
+        </p>
+      </div>
+
+      <div class="paper-card p-6 space-y-2.5">
+        <h2 class="text-base font-bold text-slate-950">
+          {isZh ? '需要处理纯图像扫描件或复杂数学公式？' : 'Need to Parse Scanned PDFs or Dense Math?'}
+        </h2>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          {isZh
+            ? '浏览器 PDF.js 仅能读取原生电子 PDF 的文字层。若您的文档是扫描件（如我们的 150-DPI 扫描 NDA），请查阅我们的 NVIDIA L4 实测总榜，在本地 GPU 上私有化部署 Docling、GLM-OCR、DeepSeek-OCR 或 MinerU。'
+            : 'Browser PDF.js extracts embedded text layers only. For rasterized scans (like our 150-DPI NDA contract) or complex LaTeX formulas, self-host a verified visual OCR engine from our NVIDIA L4 leaderboard such as Docling, GLM-OCR, DeepSeek-OCR, or MinerU.'}
+        </p>
+        <div class="pt-1">
+          <a href={localizePath(locale, '/')} class="text-sm font-semibold text-blue-700 hover:underline">
+            {isZh ? '查看扫描件 OCR 实测排名 →' : 'View Scanned-PDF OCR Leaderboard →'}
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <AffiliateCtaBox locale={locale} />
+  </div>
+</BaseLayout>

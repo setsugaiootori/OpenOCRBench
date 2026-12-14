@@ -1,0 +1,368 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AffiliateCtaBox from '../components/AffiliateCtaBox.astro';
+import {
+  COMPARE_PAIRS,
+  getAllDocuments,
+  getEngineBySlug,
+  getEngineMarkdown,
+  formatMetric,
+  type EngineRecord,
+} from '../lib/data';
+import { renderMarkdownSafe } from '../lib/markdown';
+import { t, localizePath, type Locale } from '../i18n/translations';
+
+interface Props {
+  locale: Locale;
+  engine: EngineRecord;
+}
+
+const { locale, engine } = Astro.props;
+const isZh = locale === 'zh';
+const docs = getAllDocuments();
+const relatedPairs = COMPARE_PAIRS.filter(
+  (p) => p.leftSlug === engine.slug || p.rightSlug === engine.slug,
+);
+
+const title = isZh
+  ? `${engine.name} 实测评测（NVIDIA L4 GPU）：准确率、显存、协议与真实 Markdown 输出 | OpenOCRBench`
+  : `${engine.name} Benchmark on NVIDIA L4 GPU: Accuracy, Speed, VRAM & License | OpenOCRBench`;
+const description = isZh ? engine.summaryZh : engine.summaryEn;
+
+const licenseBannerCls =
+  engine.licenseTier === 'permissive'
+    ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+    : engine.licenseTier === 'commercial-cap'
+    ? 'bg-amber-50 border-amber-300 text-amber-950'
+    : engine.licenseTier === 'copyleft'
+    ? 'bg-orange-50 border-orange-300 text-orange-950'
+    : 'bg-slate-100 border-slate-300 text-slate-900';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: engine.name,
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: engine.category === 'commercial' ? 'Cloud API' : 'Linux, Windows, macOS',
+  description,
+  url: engine.githubRepo,
+};
+---
+
+<BaseLayout title={title} description={description} locale={locale} jsonLd={jsonLd}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <!-- Breadcrumb -->
+    <div>
+      <a href={localizePath(locale, '/')} class="text-sm font-mono text-blue-700 hover:underline">
+        {t(locale, 'backToLeaderboard')}
+      </a>
+    </div>
+
+    <!-- Header Card -->
+    <section class="paper-card p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+        <div class="space-y-2 max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class={`text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full ${
+              engine.status === 'verified'
+                ? 'bg-emerald-600 text-white'
+                : engine.status === 'reference'
+                ? 'bg-slate-800 text-slate-100'
+                : 'bg-red-100 text-red-800 border border-red-200'
+            }`}>
+              {engine.status === 'verified'
+                ? t(locale, 'statusVerified')
+                : engine.status === 'reference'
+                ? t(locale, 'statusReference')
+                : t(locale, 'statusUnavailable')}
+            </span>
+            <span class="text-xs font-mono text-slate-500">{engine.org}</span>
+            {engine.githubStars && (
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-stone-100 border border-stone-200 text-slate-700">
+                {engine.githubStars}
+              </span>
+            )}
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950">
+            {engine.name}
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+            {isZh ? engine.summaryZh : engine.summaryEn}
+          </p>
+          <div class="text-xs font-mono text-slate-500 pt-1">
+            {isZh ? '架构:' : 'Architecture:'} {isZh ? engine.architectureZh : engine.architectureEn} · {engine.params}
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 shrink-0">
+          {engine.githubRepo && (
+            <a
+              href={engine.githubRepo}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-mono font-semibold transition-colors"
+            >
+              {isZh ? '官方仓库 / 文档 ↗' : 'Official Repo / Docs ↗'}
+            </a>
+          )}
+          <a
+            href={`${localizePath(locale, '/')}#diff-inspector`}
+            class="px-4 py-2 rounded-lg bg-white hover:bg-stone-100 text-slate-800 border border-[#d6d2c8] text-xs font-mono font-semibold transition-colors"
+          >
+            {isZh ? '打开对比实验室' : 'Open Diff Lab'}
+          </a>
+        </div>
+      </div>
+
+      {engine.statusReason && (
+        <div class="rounded-xl bg-red-50 border border-red-200 p-4 text-xs sm:text-sm text-red-900 font-mono">
+          <strong>{isZh ? 'Colab L4 执行异常记录：' : 'Colab L4 Run Note: '}</strong>
+          {engine.statusReason}
+        </div>
+      )}
+
+      <!-- License Warning Callout -->
+      <div class={`rounded-xl border p-4 text-xs sm:text-sm ${licenseBannerCls}`}>
+        <div class="font-mono font-bold uppercase text-[11px] tracking-wider">
+          {isZh ? '许可证与商用合规审查' : 'License & Commercial Compliance Audit'} · {engine.license}
+        </div>
+        <p class="mt-1 leading-relaxed">
+          {isZh ? engine.licenseWarningZh : engine.licenseWarningEn}
+        </p>
+      </div>
+
+      <!-- Verified Metrics Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="paper-inset p-3.5">
+          <div class="text-[11px] font-mono text-slate-500">{t(locale, 'colAccuracy')}</div>
+          <div class="text-xl font-mono font-bold text-slate-950 mt-1 tabular-nums">
+            {formatMetric(engine.metrics.charAccuracyPct, '%', 1)}
+          </div>
+        </div>
+        <div class="paper-inset p-3.5">
+          <div class="text-[11px] font-mono text-slate-500">{t(locale, 'colScanned')}</div>
+          <div class={`text-xl font-mono font-bold mt-1 tabular-nums ${
+            engine.metrics.scannedAccuracyPct !== null && engine.metrics.scannedAccuracyPct < 5 ? 'text-red-700' : 'text-slate-950'
+          }`}>
+            {formatMetric(engine.metrics.scannedAccuracyPct, '%', 1)}
+          </div>
+        </div>
+        <div class="paper-inset p-3.5">
+          <div class="text-[11px] font-mono text-slate-500">{t(locale, 'colTable')}</div>
+          <div class="text-xl font-mono font-bold text-slate-950 mt-1 tabular-nums">
+            {formatMetric(engine.metrics.tableAccuracyPct, '%', 1)}
+          </div>
+        </div>
+        <div class="paper-inset p-3.5">
+          <div class="text-[11px] font-mono text-slate-500">{t(locale, 'colSpeed')}</div>
+          <div class="text-xl font-mono font-bold text-slate-950 mt-1 tabular-nums">
+            {engine.metrics.secPerPage !== null
+              ? `${engine.metrics.secPerPage < 0.1 ? engine.metrics.secPerPage.toFixed(3) : engine.metrics.secPerPage.toFixed(2)}s`
+              : '—'}
+          </div>
+        </div>
+        <div class="paper-inset p-3.5">
+          <div class="text-[11px] font-mono text-slate-500">{t(locale, 'colVram')}</div>
+          <div class="text-xl font-mono font-bold text-slate-950 mt-1 tabular-nums">
+            {engine.metrics.peakVramGb !== null
+              ? engine.metrics.peakVramGb === 0
+                ? '0 GB (CPU)'
+                : `${engine.metrics.peakVramGb.toFixed(2)} GB`
+              : engine.category === 'commercial'
+              ? 'Cloud API'
+              : '—'}
+          </div>
+        </div>
+        <div class="paper-inset p-3.5">
+          <div class="text-[11px] font-mono text-slate-500">
+            {engine.apiPricePer1kPages !== null
+              ? isZh ? 'API 公开单价' : 'API Price / 1K p'
+              : isZh ? 'L4 吞吐 (页/分)' : 'L4 Throughput'}
+          </div>
+          <div class="text-xl font-mono font-bold text-blue-700 mt-1 tabular-nums">
+            {engine.apiPricePer1kPages !== null
+              ? `$${engine.apiPricePer1kPages.toFixed(2)}`
+              : engine.metrics.pagesPerMin !== null
+              ? `${engine.metrics.pagesPerMin.toFixed(1)} p/m`
+              : '—'}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Strengths / Caveats + Quickstart Install -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 paper-card p-6 space-y-5">
+        <div>
+          <h2 class="text-sm font-mono font-bold uppercase tracking-wider text-emerald-800">
+            {isZh ? '核心优势' : 'Strengths'}
+          </h2>
+          <ul class="mt-2.5 space-y-2 text-sm text-slate-700 list-disc pl-5">
+            {(isZh ? engine.strengthsZh : engine.strengthsEn).map((s) => (
+              <li>{s}</li>
+            ))}
+          </ul>
+        </div>
+        <div class="pt-4 border-t border-[#ece9e2]">
+          <h2 class="text-sm font-mono font-bold uppercase tracking-wider text-amber-800">
+            {isZh ? '局限与避坑提醒' : 'Caveats & Trade-offs'}
+          </h2>
+          <ul class="mt-2.5 space-y-2 text-sm text-slate-700 list-disc pl-5">
+            {(isZh ? engine.caveatsZh : engine.caveatsEn).map((c) => (
+              <li>{c}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 paper-card p-6 space-y-4">
+        <h2 class="text-sm font-mono font-bold uppercase tracking-wider text-slate-700">
+          {isZh ? '快速安装与调用代码' : 'Quickstart Installation & Code'}
+        </h2>
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-mono text-slate-500">Install</div>
+          <pre class="bg-slate-950 text-emerald-300 font-mono text-xs p-3.5 rounded-lg overflow-x-auto"><code>{engine.installCmd}</code></pre>
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-mono text-slate-500">Usage</div>
+          <pre class="bg-slate-950 text-slate-100 font-mono text-xs p-4 rounded-lg overflow-x-auto leading-relaxed"><code>{engine.pythonSnippet}</code></pre>
+        </div>
+        {engine.runtimeMeta && Object.keys(engine.runtimeMeta).length > 0 && (
+          <div class="text-[11px] font-mono text-slate-500 pt-1">
+            {isZh ? 'L4 实测环境元数据：' : 'Measured runtime metadata: '}
+            {JSON.stringify(engine.runtimeMeta)}
+          </div>
+        )}
+      </div>
+    </div>
+
+    <!-- Real Captured Outputs across all 4 Benchmark Documents -->
+    {engine.status === 'verified' ? (
+      <section class="space-y-5">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-blue-700 font-semibold">
+            {isZh ? 'NVIDIA L4 真实运行原始输出' : 'Verbatim Captured NVIDIA L4 Outputs'}
+          </span>
+          <h2 class="text-2xl font-bold text-slate-950 mt-1">
+            {isZh ? `${engine.name} 在全部 4 份企业测试 PDF 上的真实表现` : `${engine.name} Output Across All 4 Benchmark PDFs`}
+          </h2>
+        </div>
+
+        <div class="space-y-6">
+          {docs.map((d) => {
+            const dm = engine.documents[d.id];
+            const md = getEngineMarkdown(engine.slug, d.id);
+            const renderedHtml = renderMarkdownSafe(md);
+            return (
+              <div class="paper-card overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-[#e2dfd7] bg-[#f6f4ee] flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span class="font-bold text-slate-950">{isZh ? d.titleZh : d.titleEn}</span>
+                    <span class="ml-2 text-xs font-mono text-slate-500">{d.filename}</span>
+                  </div>
+                  {dm && (
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                      <span class={`px-2 py-0.5 rounded font-semibold ${
+                        dm.charAccuracyPct < 5
+                          ? 'bg-red-100 text-red-800'
+                          : dm.charAccuracyPct >= 85
+                          ? 'bg-emerald-100 text-emerald-900'
+                          : 'bg-amber-100 text-amber-900'
+                      }`}>
+                        Char Acc: {dm.charAccuracyPct.toFixed(1)}%
+                      </span>
+                      <span class="px-2 py-0.5 rounded bg-white border border-slate-200">
+                        Key Cells: {dm.keyCellsMatched}/{dm.keyCellsTotal} ({dm.keyCellRecallPct.toFixed(0)}%)
+                      </span>
+                      <span class="px-2 py-0.5 rounded bg-white border border-slate-200">
+                        {dm.sec < 0.1 ? dm.sec.toFixed(3) : dm.sec.toFixed(2)}s
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#ece9e2]">
+                  <div class="lg:col-span-3 p-4 bg-[#faf9f6] space-y-2.5">
+                    <img
+                      src={d.previewUrl}
+                      alt={d.titleEn}
+                      loading="lazy"
+                      class="w-full rounded-lg border border-slate-300 bg-white shadow-2xs"
+                    />
+                    <a
+                      href={d.pdfUrl}
+                      target="_blank"
+                      rel="noopener"
+                      class="block text-center text-xs font-mono font-semibold text-blue-700 hover:underline"
+                    >
+                      {t(locale, 'diffDownloadPdf')} ↗
+                    </a>
+                    {dm && dm.missingCells && dm.missingCells.length > 0 && (
+                      <div class="text-[11px] font-mono text-amber-900 bg-amber-50 border border-amber-200 rounded p-2">
+                        <div class="font-semibold">{isZh ? '未命中关键单元：' : 'Missed key cells:'}</div>
+                        <div class="mt-0.5 break-all">{dm.missingCells.join(', ')}</div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div class="lg:col-span-9 p-4 space-y-3">
+                    <details open>
+                      <summary class="text-xs font-mono font-semibold text-slate-600 cursor-pointer select-none mb-2">
+                        {isZh ? '原始 Markdown 输出（点击折叠）' : 'Raw Extracted Markdown (click to toggle)'}
+                      </summary>
+                      <pre class="text-xs font-mono leading-relaxed text-slate-800 whitespace-pre-wrap break-words max-h-[380px] overflow-y-auto bg-[#faf9f6] border border-[#ece9e2] rounded-lg p-3.5">{md || '(Empty output — 0 characters extracted.)'}</pre>
+                    </details>
+                    <details>
+                      <summary class="text-xs font-mono font-semibold text-blue-700 cursor-pointer select-none mb-2">
+                        {isZh ? '展开渲染后排版预览' : 'Expand Rendered Markdown Preview'}
+                      </summary>
+                      <div class="md-preview max-h-[380px] overflow-y-auto bg-white border border-[#ece9e2] rounded-lg p-4" set:html={renderedHtml} />
+                    </details>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    ) : (
+      <section class="paper-card p-6 text-sm text-slate-600">
+        {engine.status === 'reference'
+          ? isZh
+            ? `${engine.name} 作为公开商业 API 价格参考基准纳入榜单，未在本地 Colab L4 上执行，因此不展示伪造的本地输出。您可以使用首页成本计算器将其公开定价与自托管开源方案直接对比。`
+            : `${engine.name} is listed strictly as a published commercial API pricing baseline ($${engine.apiPricePer1kPages?.toFixed(2)} / 1K pages) and was not executed locally on Colab L4. Use our Cost Calculator to compare it directly against verified self-hosted engines.`
+          : isZh
+          ? `本次 NVIDIA L4 自动运行未能完成 ${engine.name} 的实测采集（原因已诚实记录于上方），绝不编造虚假数据。`
+          : `${engine.name} did not produce verified L4 outputs in this automated run (exact reason recorded above). We never fabricate placeholder scores or outputs.`}
+      </section>
+    )}
+
+    <!-- Related Comparisons -->
+    {relatedPairs.length > 0 && (
+      <section class="space-y-3">
+        <h2 class="text-xl font-bold text-slate-950">
+          {isZh ? `${engine.name} 相关横向对比` : `Compare ${engine.name} Head-to-Head`}
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {relatedPairs.map((pair) => {
+            const l = getEngineBySlug(pair.leftSlug);
+            const r = getEngineBySlug(pair.rightSlug);
+            return (
+              <a
+                href={localizePath(locale, `/compare/${pair.slug}`)}
+                class="paper-card p-4 hover:border-blue-600 transition-colors"
+              >
+                <div class="font-bold text-slate-950">
+                  {l?.name || pair.leftSlug} vs {r?.name || pair.rightSlug}
+                </div>
+                <p class="text-xs text-slate-600 mt-1">{isZh ? pair.focusZh : pair.focusEn}</p>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    <AffiliateCtaBox locale={locale} />
+  </div>
+</BaseLayout>

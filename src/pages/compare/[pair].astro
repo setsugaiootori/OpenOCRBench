@@ -1,0 +1,26 @@
+---
+import ComparePairView from '../../views/ComparePairView.astro';
+import { COMPARE_PAIRS, getEngineBySlug, type ComparePair, type EngineRecord } from '../../lib/data';
+
+export function getStaticPaths() {
+  return COMPARE_PAIRS.map((pair) => {
+    const left = getEngineBySlug(pair.leftSlug);
+    const right = getEngineBySlug(pair.rightSlug);
+    if (!left || !right) return null;
+    return {
+      params: { pair: pair.slug },
+      props: { pair, left, right },
+    };
+  }).filter(Boolean);
+}
+
+interface Props {
+  pair: ComparePair;
+  left: EngineRecord;
+  right: EngineRecord;
+}
+
+const { pair, left, right } = Astro.props;
+---
+
+<ComparePairView locale="en" pair={pair} left={left} right={right} />

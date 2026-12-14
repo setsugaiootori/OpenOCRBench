@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  locale="en"
+  title="404 - Page Not Found | OpenOCRBench"
+  description="The requested OCR benchmark page could not be found on OpenOCRBench."
+>
+  <section class="max-w-3xl mx-auto px-4 sm:px-6 py-20 text-center space-y-6">
+    <p class="text-[0.8125rem] font-semibold uppercase tracking-wider text-[#1447e6]">Error 404</p>
+    <h1 class="text-4xl sm:text-5xl font-bold text-[#0b1220]">
+      OCR benchmark page not found
+    </h1>
+    <p class="body-copy max-w-xl mx-auto">
+      The OCR engine report, diff view, or comparison route you requested does not exist.
+    </p>
+    <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+      <a href="/" class="btn-primary">
+        Back to OCR leaderboard →
+      </a>
+      <a
+        href="/zh/"
+        class="px-4 py-2.5 rounded-md border border-[#bcc7d6] bg-white text-[0.9375rem] font-semibold text-[#0b1220] hover:border-[#1447e6] hover:text-[#1447e6] link-interactive"
+      >
+        返回中文评测榜
+      </a>
+    </div>
+  </section>
+</BaseLayout>

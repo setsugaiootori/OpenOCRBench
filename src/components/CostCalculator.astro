@@ -1,0 +1,275 @@
+---
+import { getVerifiedEngines, getPartner } from '../lib/data';
+import { t, type Locale } from '../i18n/translations';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+const gpuEngines = getVerifiedEngines().filter((e) => e.scannedReady && e.metrics.secPerPage !== null);
+const fallbackEngines = gpuEngines.length > 0 ? gpuEngines : getVerifiedEngines().filter((e) => e.metrics.secPerPage !== null);
+
+const vastai = getPartner('vastai');
+const runpod = getPartner('runpod');
+const mistral = getPartner('mistral');
+
+const calcData = fallbackEngines.map((e) => ({
+  slug: e.slug,
+  name: e.name,
+  secPerPage: e.metrics.secPerPage || 1.0,
+  peakVramGb: e.metrics.peakVramGb || 0,
+  license: e.license,
+}));
+---
+
+<section id="cost-calculator" class="space-y-5 scroll-mt-20">
+  <div class="space-y-1">
+    <h2 class="section-heading">
+      {t(locale, 'calcTitle')}
+    </h2>
+    <p class="body-copy max-w-[65ch]">
+      {t(locale, 'calcSubtitle')}
+    </p>
+  </div>
+
+  <div class="paper-card overflow-hidden">
+    <!-- Controls Row -->
+    <div class="p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end border-b border-[#d5dce6]">
+      <div class="lg:col-span-7 space-y-3">
+        <div class="flex items-baseline justify-between gap-2">
+          <label for="calc-pages-slider" class="text-[0.9375rem] font-semibold text-[#0b1220]">
+            {t(locale, 'calcPagesLabel')}
+          </label>
+          <span id="calc-pages-display" class="text-[1.125rem] font-bold text-[#1447e6] tabular-nums">
+            250,000 {isZh ? '页/月' : 'pages/mo'}
+          </span>
+        </div>
+
+        <input
+          id="calc-pages-slider"
+          type="range"
+          min="10000"
+          max="5000000"
+          step="10000"
+          value="250000"
+          class="w-full accent-[#1447e6] cursor-pointer"
+        />
+
+        <div class="segmented-track" role="group" aria-label={isZh ? '月处理量预设' : 'Monthly volume presets'}>
+          {[10000, 50000, 100000, 250000, 500000, 1000000, 5000000].map((v) => (
+            <button
+              type="button"
+              data-pages={v}
+              data-active={v === 250000 ? 'true' : 'false'}
+              class="calc-preset-btn segmented-item tabular-nums"
+            >
+              {v >= 1000000 ? `${v / 1000000}M` : `${v / 1000}K`}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-2">
+        <label for="calc-engine-select" class="text-[0.9375rem] font-semibold text-[#0b1220] block">
+          {t(locale, 'calcEngineLabel')}
+        </label>
+        <select
+          id="calc-engine-select"
+          class="w-full px-3.5 py-2.5 rounded-md text-[0.9375rem] font-medium bg-white border border-[#bcc7d6] text-[#0b1220] focus:outline-none focus:border-[#1447e6]"
+        >
+          {calcData.map((e) => (
+            <option value={e.slug}>
+              {e.name} ({e.secPerPage.toFixed(2)}s/p, {e.peakVramGb.toFixed(1)} GB VRAM)
+            </option>
+          ))}
+        </select>
+        <p class="meta-copy">
+          {isZh ? '含 15% 队列与冷启缓冲余量，可按多卡线性扩容。' : 'Includes 15% scheduling and I/O overhead buffer on single-stream L4.'}
+        </p>
+      </div>
+    </div>
+
+    <!-- Summary Output Strip (1px hairline divisions, no nested boxes) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#d5dce6] bg-[#f8fafc] border-b border-[#d5dce6]">
+      <div class="p-5 sm:p-6">
+        <div class="meta-copy font-medium">{t(locale, 'calcGpuHours')}</div>
+        <div id="calc-gpu-hours" class="text-[1.5rem] font-bold text-[#0b1220] mt-1 tabular-nums">-</div>
+        <div id="calc-l4-nodes" class="meta-copy mt-0.5"></div>
+      </div>
+      <div class="p-5 sm:p-6">
+        <div class="meta-copy font-medium">
+          {isZh ? 'Vast.ai L4 自托管月成本' : 'Self-hosted Vast.ai L4 / mo'}
+        </div>
+        <div id="calc-vast-total" class="text-[1.5rem] font-bold text-[#047857] mt-1 tabular-nums">-</div>
+        <div id="calc-vast-per1k" class="meta-copy tabular-nums mt-0.5"></div>
+      </div>
+      <div class="p-5 sm:p-6 bg-[#eef3fe]">
+        <div class="text-[0.8125rem] font-semibold text-[#1447e6]">{t(locale, 'calcSavingsLabel')}</div>
+        <div id="calc-savings" class="text-[1.5rem] font-bold text-[#0b1220] mt-1 tabular-nums">-</div>
+        <div id="calc-savings-pct" class="meta-copy tabular-nums mt-0.5"></div>
+      </div>
+    </div>
+
+    <!-- Provider Cost Breakdown Bars -->
+    <div class="p-6 sm:p-7 space-y-6">
+      <div id="calc-bars" class="space-y-3.5"></div>
+
+      <!-- Inline Partner Links Row -->
+      <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#d5dce6] pt-5 border-t border-[#d5dce6]">
+        <a
+          href={vastai.url}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          class="flex items-center justify-between py-2 md:py-0 md:pr-5 group"
+        >
+          <div>
+            <div class="text-[0.9375rem] font-semibold text-[#0b1220] group-hover:text-[#1447e6] link-interactive">{vastai.name}</div>
+            <div class="meta-copy">{isZh ? vastai.badgeZh : vastai.badgeEn}</div>
+          </div>
+          <span class="text-[0.8125rem] font-semibold text-[#1447e6]">{isZh ? '租用 →' : 'Rent →'}</span>
+        </a>
+
+        <a
+          href={runpod.url}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          class="flex items-center justify-between py-2 md:py-0 md:px-5 group"
+        >
+          <div>
+            <div class="text-[0.9375rem] font-semibold text-[#0b1220] group-hover:text-[#1447e6] link-interactive">{runpod.name}</div>
+            <div class="meta-copy">{isZh ? runpod.badgeZh : runpod.badgeEn}</div>
+          </div>
+          <span class="text-[0.8125rem] font-semibold text-[#1447e6]">{isZh ? '部署 →' : 'Deploy →'}</span>
+        </a>
+
+        <a
+          href={mistral.url}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          class="flex items-center justify-between py-2 md:py-0 md:pl-5 group"
+        >
+          <div>
+            <div class="text-[0.9375rem] font-semibold text-[#0b1220] group-hover:text-[#1447e6] link-interactive">{mistral.name}</div>
+            <div class="meta-copy">{isZh ? mistral.badgeZh : mistral.badgeEn}</div>
+          </div>
+          <span class="text-[0.8125rem] font-semibold text-[#1447e6]">{isZh ? '文档 →' : 'API →'}</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script id="calc-engines-json" type="application/json" set:html={JSON.stringify({ locale, engines: calcData })} />
+
+<script>
+  const raw = document.getElementById('calc-engines-json')?.textContent;
+  if (raw) {
+    const { locale, engines } = JSON.parse(raw) as {
+      locale: 'en' | 'zh';
+      engines: { slug: string; name: string; secPerPage: number; peakVramGb: number; license: string }[];
+    };
+    const isZh = locale === 'zh';
+    const slider = document.getElementById('calc-pages-slider') as HTMLInputElement | null;
+    const display = document.getElementById('calc-pages-display');
+    const select = document.getElementById('calc-engine-select') as HTMLSelectElement | null;
+    const gpuHoursEl = document.getElementById('calc-gpu-hours');
+    const nodesEl = document.getElementById('calc-l4-nodes');
+    const vastTotalEl = document.getElementById('calc-vast-total');
+    const vastPer1kEl = document.getElementById('calc-vast-per1k');
+    const savingsEl = document.getElementById('calc-savings');
+    const savingsPctEl = document.getElementById('calc-savings-pct');
+    const barsEl = document.getElementById('calc-bars');
+    const presetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.calc-preset-btn'));
+
+    const fmtUsd = (n: number) =>
+      n >= 100 ? `$${Math.round(n).toLocaleString()}` : `$${n.toFixed(2)}`;
+
+    function updateCalc() {
+      const pages = Number(slider?.value || 250000);
+      const eng = engines.find((e) => e.slug === select?.value) || engines[0];
+      if (!eng) return;
+
+      presetBtns.forEach((b) => {
+        b.dataset.active = Number(b.dataset.pages) === pages ? 'true' : 'false';
+      });
+
+      if (display) {
+        display.textContent = `${pages.toLocaleString()} ${isZh ? '页/月' : 'pages/mo'}`;
+      }
+
+      const gpuHours = (pages * eng.secPerPage * 1.15) / 3600;
+      const dedicatedNodes = Math.max(1, Math.ceil(gpuHours / 720));
+
+      const costVast = gpuHours * 0.42;
+      const costRunpod = gpuHours * 0.79;
+      const costColab = gpuHours * 0.85;
+      const costMistral = (pages / 1000) * 1.0;
+      const costLlama = (pages / 1000) * 3.0;
+
+      if (gpuHoursEl) gpuHoursEl.textContent = `${gpuHours.toFixed(1)} hrs`;
+      if (nodesEl) {
+        nodesEl.textContent = isZh
+          ? `满载约需 ${dedicatedNodes} 张 L4 卡并行 (720h/月)`
+          : `Fits on ${dedicatedNodes}x NVIDIA L4 node${dedicatedNodes > 1 ? 's' : ''} (720h/mo)`;
+      }
+      if (vastTotalEl) vastTotalEl.textContent = fmtUsd(costVast);
+      if (vastPer1kEl) {
+        vastPer1kEl.textContent = `$${(costVast / (pages / 1000)).toFixed(3)} / 1K ${isZh ? '页' : 'pages'}`;
+      }
+
+      const saveUsd = Math.max(0, costLlama - costVast);
+      const savePct = costLlama > 0 ? (saveUsd / costLlama) * 100 : 0;
+      if (savingsEl) savingsEl.textContent = fmtUsd(saveUsd);
+      if (savingsPctEl) {
+        savingsPctEl.textContent = isZh
+          ? `节省约 ${savePct.toFixed(1)}% · 较 Mistral OCR 节省 ${fmtUsd(Math.max(0, costMistral - costVast))}`
+          : `${savePct.toFixed(1)}% cheaper · saves ${fmtUsd(Math.max(0, costMistral - costVast))} vs Mistral OCR 2`;
+      }
+
+      const rows = [
+        { label: isZh ? `Vast.ai L4 自托管 (${eng.name})` : `Vast.ai L4 Self-Host (${eng.name})`, cost: costVast, per1k: costVast / (pages / 1000), barCls: 'bg-emerald-600' },
+        { label: isZh ? `RunPod L4 安全云 (${eng.name})` : `RunPod L4 Secure Cloud (${eng.name})`, cost: costRunpod, per1k: costRunpod / (pages / 1000), barCls: 'bg-[#1447e6]' },
+        { label: isZh ? `Colab Pro+ L4 算力单元等效` : `Colab Pro+ L4 Compute Equiv.`, cost: costColab, per1k: costColab / (pages / 1000), barCls: 'bg-indigo-600' },
+        { label: 'Mistral OCR 2 API ($1.00 / 1K p)', cost: costMistral, per1k: 1.0, barCls: 'bg-amber-500' },
+        { label: 'LlamaParse Premium ($3.00 / 1K p)', cost: costLlama, per1k: 3.0, barCls: 'bg-[#0b1220]' },
+      ];
+      const maxCost = Math.max(...rows.map((r) => r.cost), 1);
+
+      if (barsEl) {
+        barsEl.innerHTML = rows
+          .map((r) => {
+            const pct = Math.max(2.5, (r.cost / maxCost) * 100);
+            return `
+              <div class="space-y-1.5">
+                <div class="flex items-baseline justify-between gap-2 text-[0.875rem]">
+                  <span class="font-medium text-[#0b1220]">${r.label}</span>
+                  <span class="tabular-nums text-[#0b1220] font-semibold">
+                    ${fmtUsd(r.cost)}/mo <span class="text-[#475467] font-normal">($${r.per1k.toFixed(3)}/1K)</span>
+                  </span>
+                </div>
+                <div class="w-full h-2 bg-[#e2e8f0] rounded-full overflow-hidden">
+                  <div class="h-full rounded-full ${r.barCls} transition-[width] duration-200" style="width: ${pct.toFixed(1)}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    slider?.addEventListener('input', updateCalc);
+    select?.addEventListener('change', updateCalc);
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (slider && btn.dataset.pages) {
+          slider.value = btn.dataset.pages;
+          updateCalc();
+        }
+      });
+    });
+
+    updateCalc();
+  }
+</script>

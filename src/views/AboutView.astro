@@ -1,0 +1,300 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { benchmarks } from '../lib/data';
+import { localizePath, type Locale } from '../i18n/translations';
+import { getCanonicalUrl } from '../lib/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+const hw = benchmarks.hardware;
+const summary = benchmarks.summary;
+
+const title = isZh
+  ? '关于 OpenOCRBench：独立 NVIDIA L4 实测使命、诚实局限与合作声明 | OpenOCRBench'
+  : 'About OpenOCRBench: Independent L4 Benchmarks, Caveats & Disclosures | OpenOCRBench';
+const description = isZh
+  ? '了解 OpenOCRBench 的编辑使命、独立 NVIDIA L4 24GB 硬件评测原则、各引擎实测运行环境局限、联盟推广与赞助披露，以及纠错与模型提交联系邮箱。'
+  : 'Editorial mission, independent NVIDIA L4 24GB benchmark principles, honest runtime caveats for every tested OCR engine, affiliate disclosures, and maintainer contact for OpenOCRBench.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: title,
+  description,
+  url: getCanonicalUrl(localizePath(locale, '/about'), Astro.site),
+  mainEntity: {
+    '@type': 'Organization',
+    name: 'OpenOCRBench',
+    email: 'contact@openbench.cv',
+    url: getCanonicalUrl('/', Astro.site),
+  },
+};
+
+const caveats = isZh
+  ? [
+      {
+        engine: 'PaddleOCR-VL-1.8 (0.96B)',
+        runtime: 'HF Transformers 5.27.0 bf16 直推 · 26.6s/页 · 2.22 GB 显存',
+        note: '因 PyPI `paddlepaddle-gpu 3.0.0` 缺少 PaddleOCR 3.8 `paddle_dynamic` 所需的 `fused_rms_norm_ext` 算子，本次实测采用原生 HF Transformers 5.27.0 bf16 直推（2.22 GB 显存为全场 VLM 最低，中文财报 95.65% 全场第 1）。生产环境部署官方 PaddleOCR vLLM / PP-DocLayoutV4 容器可获得更高吞吐。',
+      },
+      {
+        engine: 'Chandra 2 (5.3B)',
+        runtime: 'chandra-ocr 0.3.0 HF Runner · bf16 · 94.3s/页 · 10.52 GB 显存',
+        note: '使用官方 `chandra-ocr` HF 推理接口输出完整版面 HTML 与坐标后转为 Markdown（扫描件 98.72% 全场第 1，全部 4 份文档关键单元 100% 召回）。生产高并发场景推荐使用官方 `chandra_vllm`；此外权重采用修改版 OpenRAIL-M 协议，商用需核实条款。',
+      },
+      {
+        engine: 'dots.ocr (3.0B)',
+        runtime: 'Transformers 4.51.3 · PyTorch SDPA Vision · 57.1s/页 · 6.92 GB 显存',
+        note: '未编译 FlashAttention-2 时原生 eager 视觉注意力会在 160 DPI 下触发 24GB L4 OOM，本次在 `VisionAttention` 启用等价的原生 PyTorch SDPA 将峰值显存降至 6.92 GB（双栏论文 99.88% 全场第 1、MIT 协议）。生产高吞吐场景推荐 vLLM 部署。',
+      },
+      {
+        engine: 'olmOCR-2 (7B / 8.29B)',
+        runtime: 'Transformers 5.27.0 · bf16 SDPA · 61.9s/页 · 16.36 GB 显存',
+        note: '单卡 24GB L4 原生运行全精度 bfloat16（按官方 1288px 长边渲染并剥离 YAML frontmatter，扫描件 98.60%、关键单元 69/69 全召回）。生产高吞吐场景推荐使用官方 `allenai/olmOCR-2-7B-1025-FP8` 配合 vLLM。',
+      },
+      {
+        engine: 'GLM-OCR (0.9B)',
+        runtime: 'HF Transformers 5.27.0 · Eager generate() · 23.6s/页 · 3.49 GB 显存',
+        note: '实测使用原生 Hugging Face Transformers 逐 Token 生成以保证复现门槛最低。生产高并发环境强烈建议部署 vLLM 或 SGLang 连续批处理，吞吐可成倍提升。',
+      },
+      {
+        engine: 'MinerU (4.4.0)',
+        runtime: 'mineru-kit parse --tier standard · CPU/ONNX · 46.4s/页 · 0.0 GB 显存',
+        note: '默认 CLI 链路在本次测试环境中运行于 CPU/ONNX，且计时包含每文档进程初始化开销；生产场景部署常驻 GPU VLM 服务可大幅降低单页延迟。',
+      },
+      {
+        engine: 'DeepSeek-OCR-2 (3B MoE)',
+        runtime: 'Transformers 4.46.3 · Eager Attention · 54.3s/页 · 15.33 GB 显存',
+        note: '官方远程代码锁定 transformers==4.46.3；未预编译 FlashAttention-2 时采用 eager 注意力机制，因此显存与延迟偏高。生产环境建议配合 FlashAttention-2 或 vLLM 推理。',
+      },
+      {
+        engine: 'Marker (2.2.1)',
+        runtime: '无 Docker/Podman Surya 服务 · Indra ONNX 回落 · 0.75s/页 · 0.19 GB 显存',
+        note: '在无容器守护进程的隔离 Python 环境中，Marker 2.2.1 自动切换至 Indra ONNX 全页 OCR 链路；此外代码（GPL-3.0）与权重（修改版 OpenRAIL-M）存在商业营收上限条款。',
+      },
+      {
+        engine: 'PyMuPDF4LLM (2.2)',
+        runtime: '纯 CPU 文本层提取（use_ocr=False）· 0.28s/页 · 0.0% 扫描件准确率',
+        note: '刻意关闭外部 OCR 作为对照基线，用来客观呈现纯文本提取器面对 150-DPI 扫描件时完全失效的真实边界；另外其底层采用 AGPL-3.0 协议。',
+      },
+    ]
+  : [
+      {
+        engine: 'PaddleOCR-VL-1.8 (0.96B)',
+        runtime: 'HF Transformers 5.27.0 bf16 direct · 26.6s/page · 2.22 GB VRAM',
+        note: 'PyPI `paddlepaddle-gpu 3.0.0` lacked `fused_rms_norm_ext` required by PaddleOCR 3.8 `paddle_dynamic`, so this run used native Hugging Face Transformers 5.27.0 bf16 direct decoding (2.22 GB peak VRAM—lowest of any VLM—and #1 on Chinese financial tables at 95.65%). Official vLLM / PP-DocLayoutV4 Docker serving increases throughput substantially.',
+      },
+      {
+        engine: 'Chandra 2 (5.3B)',
+        runtime: 'chandra-ocr 0.3.0 HF runner · bf16 · 94.3s/page · 10.52 GB VRAM',
+        note: 'Benchmarked via official `chandra-ocr` HF generation (`ocr_layout` outputs full HTML+bbox tokens converted via `parse_markdown`), achieving #1 scanned accuracy (98.72%) and 100% key-cell recall across all 4 PDFs. Production setups should use `chandra_vllm`; review Modified OpenRAIL-M commercial terms before deployment.',
+      },
+      {
+        engine: 'dots.ocr (3.0B)',
+        runtime: 'Transformers 4.51.3 · PyTorch SDPA Vision · 57.1s/page · 6.92 GB VRAM',
+        note: 'Without compiled FlashAttention-2, stock eager vision attention OOMs at 160 DPI on 24GB L4. Enabling mathematically equivalent native PyTorch SDPA on VisionAttention brings peak VRAM to 6.92 GB while achieving #1 two-column arXiv accuracy (99.88%) under MIT. Use vLLM in production.',
+      },
+      {
+        engine: 'olmOCR-2 (7B / 8.29B)',
+        runtime: 'Transformers 5.27.0 · bf16 SDPA · 61.9s/page · 16.36 GB VRAM',
+        note: 'Executed in full unquantized bfloat16 on 24GB L4 using the official 1288px longest-edge renderer and v4 YAML prompt (frontmatter stripped), achieving 98.60% scanned accuracy and 69/69 key-cell recall. Use `allenai/olmOCR-2-7B-1025-FP8` with vLLM for production throughput.',
+      },
+      {
+        engine: 'GLM-OCR (0.9B)',
+        runtime: 'HF Transformers 5.27.0 · Eager generate() · 23.6s/page · 3.49 GB VRAM',
+        note: 'Benchmarked using stock Hugging Face Transformers eager decoding for maximum reproducibility. Production deployments should serve GLM-OCR via vLLM or SGLang with continuous batching for significantly higher throughput.',
+      },
+      {
+        engine: 'MinerU (4.4.0)',
+        runtime: 'mineru-kit parse --tier standard · CPU/ONNX · 46.4s/page · 0.0 GB VRAM',
+        note: 'Default CLI invocation ran on its CPU/ONNX backend and includes per-document CLI startup overhead. Long-lived GPU VLM serving substantially lowers per-page latency in production.',
+      },
+      {
+        engine: 'DeepSeek-OCR-2 (3B MoE)',
+        runtime: 'Transformers 4.46.3 · Eager Attention · 54.3s/page · 15.33 GB VRAM',
+        note: 'Upstream remote modeling code pins transformers==4.46.3. Without precompiled FlashAttention-2 wheels, eager attention increases both peak VRAM and decode time; production clusters should enable FlashAttention-2 or vLLM.',
+      },
+      {
+        engine: 'Marker (2.2.1)',
+        runtime: 'No Docker/Podman Surya server · Indra ONNX fallback · 0.75s/page · 0.19 GB VRAM',
+        note: 'Inside an isolated Python environment without a Docker/Podman daemon, Marker 2.2.1 falls back to Indra ONNX full-page OCR. Commercial deployments above Datalab revenue/funding caps require a paid license (GPL-3.0 + Modified OpenRAIL-M).',
+      },
+      {
+        engine: 'PyMuPDF4LLM (2.2)',
+        runtime: 'Pure CPU text-layer extraction (use_ocr=False) · 0.28s/page · 0.0% scanned accuracy',
+        note: 'Included intentionally as a fast non-OCR baseline to demonstrate why pure text-layer parsers return empty output on image-only scans, and to flag its AGPL-3.0 commercial licensing requirement.',
+      },
+    ];
+---
+
+<BaseLayout title={title} description={description} locale={locale} jsonLd={jsonLd}>
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+    <!-- Header -->
+    <div class="max-w-3xl space-y-3">
+      <span class="text-xs font-mono uppercase tracking-wider text-blue-700 font-semibold">
+        {isZh ? '编辑立场 · 独立实测 · 透明披露' : 'Editorial Independence & Transparency'}
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950">
+        {isZh ? '关于 OpenOCRBench' : 'About OpenOCRBench'}
+      </h1>
+      <p class="text-base text-slate-600 leading-relaxed">
+        {isZh
+          ? 'OpenOCRBench 是一个面向 AI 工程师、文档检索（RAG）架构师与企业合规团队的独立开源 OCR 基准评测站。我们用真实的硬件实测、未修饰的 Markdown 原始输出以及纯浏览器本地隐私工具，消除文档 AI 选型中的信息不对称。'
+          : 'OpenOCRBench is an independent engineering benchmark dedicated to open-source Document AI and OCR. We publish hardware-grounded GPU telemetry, unedited Markdown outputs, commercial license audits, and a zero-upload browser PDF utility so teams can pick document parsers with confidence.'}
+      </p>
+    </div>
+
+    <!-- Section 1: Editorial Mission -->
+    <section class="paper-card p-6 sm:p-8 space-y-4">
+      <div class="flex items-center justify-between gap-4 border-b border-[#ece9e2] pb-3">
+        <h2 class="text-xl font-bold text-slate-950">
+          {isZh ? '1. 我们的评测使命' : '1. Editorial Mission'}
+        </h2>
+        <span class="text-xs font-mono text-slate-500">Zero Hype · Evidence First</span>
+      </div>
+      <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+        <p>
+          {isZh
+            ? '开源文档解析与多模态 OCR 模型迭代极快，但工程团队落地时经常踩中四大隐蔽陷阱：只跑干净英文单栏 PDF 的论文分数失真、忽略 150-DPI 扫描件直接返回空文本、忽略真实 GPU 显存占用与单页成本、以及上线前才被法务拦截的 AGPL / OpenRAIL-M 商业协议限制。'
+            : 'Open-source OCR and PDF-to-Markdown tools evolve rapidly, yet engineering teams routinely hit four preventable failures in production: cherry-picked clean-PDF scores, silent empty outputs on rasterized scans, surprise VRAM or latency bottlenecks, and late-stage legal blocks over AGPL-3.0 or revenue-capped weight licenses.'}
+        </p>
+        <p>
+          {isZh
+            ? 'OpenOCRBench 的目标是提供一份「可复查、可下载、可审计」的工程参考：每一条核心指标均对应公开的合成测试 PDF 与原始输出文本，读者可以在首页的 PDF Diff 实验室逐字核验，而不必轻信任何黑箱排行榜。'
+            : 'OpenOCRBench exists to provide an auditable engineering reference. Every headline score maps back to public synthetic enterprise PDFs and verbatim captured Markdown outputs that you can inspect side by side in our PDF Diff Lab—never trusting opaque leaderboards.'}
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2: Independent Hardware Methodology -->
+    <section class="paper-card p-6 sm:p-8 space-y-4">
+      <div class="flex items-center justify-between gap-4 border-b border-[#ece9e2] pb-3">
+        <h2 class="text-xl font-bold text-slate-950">
+          {isZh ? '2. 独立 NVIDIA L4 硬件评测原则' : '2. Independent NVIDIA L4 Hardware Methodology'}
+        </h2>
+        <span class="text-xs font-mono text-emerald-700 font-semibold">
+          {summary.verifiedOpenEngines} {isZh ? '款开源实测' : 'Verified Engines'} · {summary.benchmarkDocuments} PDFs
+        </span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
+        <div class="paper-inset p-4">
+          <div class="text-slate-500 uppercase">{isZh ? '实测显卡' : 'Benchmark GPU'}</div>
+          <div class="text-sm font-bold text-slate-950 mt-1">{hw.gpuName || 'NVIDIA L4'} (24GB)</div>
+          <div class="text-slate-500 mt-0.5">CUDA {hw.cudaVersion || '13.0'} · PyTorch {hw.torch || '2.x'}</div>
+        </div>
+        <div class="paper-inset p-4">
+          <div class="text-slate-500 uppercase">{isZh ? '隔离执行' : 'Environment Isolation'}</div>
+          <div class="text-sm font-bold text-slate-950 mt-1">1 Engine = 1 Fresh venv</div>
+          <div class="text-slate-500 mt-0.5">{isZh ? '避免依赖与显存残留干扰' : 'No cross-engine dependency bleed'}</div>
+        </div>
+        <div class="paper-inset p-4">
+          <div class="text-slate-500 uppercase">{isZh ? '数据真实性' : 'Zero Fabrication Policy'}</div>
+          <div class="text-sm font-bold text-slate-950 mt-1">{isZh ? '绝不伪造商用 API 跑分' : 'No Fabricated API Scores'}</div>
+          <div class="text-slate-500 mt-0.5">{isZh ? '商业 API 仅标示公开定价参考' : 'Commercial APIs listed as price ref'}</div>
+        </div>
+      </div>
+      <p class="text-sm text-slate-700 leading-relaxed">
+        {isZh
+          ? '我们全部 4 份企业级基准测试 PDF（英文 B2B 账单、中英双语财报、双栏公式论文、150-DPI 倾斜扫描保密协议）均通过开源 Python 脚本确定性合成，不含任何真实客户或受版权限制的数据。商业云 API（Mistral OCR 2、LlamaParse）在榜单中明确标注为「API 价格参考」，绝不虚构本地实测分数。'
+          : 'All four enterprise benchmark PDFs (B2B SaaS invoice, bilingual Chinese/English earnings table, two-column ML math paper, and 150-DPI skewed scanned NDA) are deterministically synthesized with Python and released under the MIT license. Commercial cloud APIs (Mistral OCR 2, LlamaParse) are clearly tagged as published pricing references only and are never fabricated as local runs.'}
+      </p>
+      <div>
+        <a
+          href={localizePath(locale, '/methodology')}
+          class="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 hover:underline"
+        >
+          {isZh ? '查阅完整评分公式、硬件遥测与免费下载 4 份测试 PDF →' : 'Read full scoring formulas, hardware telemetry & download the 4 PDFs →'}
+        </a>
+      </div>
+    </section>
+
+    <!-- Section 3: Honest Runtime Caveats -->
+    <section class="paper-card p-6 sm:p-8 space-y-5">
+      <div class="flex items-center justify-between gap-4 border-b border-[#ece9e2] pb-3">
+        <h2 class="text-xl font-bold text-slate-950">
+          {isZh ? '3. 诚实的运行环境局限披露' : '3. Honest Runtime Caveats'}
+        </h2>
+        <span class="text-xs font-mono text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
+          {isZh ? '读数前必看' : 'Read Before Deciding'}
+        </span>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        {isZh
+          ? '不同 OCR 引擎在默认安装参数与生产推理服务（如 vLLM、FlashAttention-2、Docker 容器化后端）下速度与显存差异极大。为保持完全客观，我们明确记录每款引擎本次 L4 实测所处的真实运行模式：'
+          : 'Measured latency and peak VRAM depend heavily on default installation flags versus production serving stacks (vLLM, FlashAttention-2, persistent GPU workers). For complete transparency, here are the exact runtime caveats observed during our L4 runs:'}
+      </p>
+      <div class="space-y-3">
+        {caveats.map((item) => (
+          <div class="paper-inset p-4 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-sm text-slate-950">{item.engine}</span>
+              <span class="text-[11px] font-mono text-slate-600 bg-white border border-[#e2dfd7] px-2 py-0.5 rounded">
+                {item.runtime}
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">{item.note}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Section 4: Affiliate & Sponsorship Disclosure -->
+    <section class="paper-card p-6 sm:p-8 space-y-4">
+      <div class="flex items-center justify-between gap-4 border-b border-[#ece9e2] pb-3">
+        <h2 class="text-xl font-bold text-slate-950">
+          {isZh ? '4. 联盟推广、广告与赞助披露' : '4. Affiliate, Advertising & Sponsorship Disclosure'}
+        </h2>
+        <span class="text-xs font-mono text-slate-500">FTC & Publisher Compliance</span>
+      </div>
+      <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+        <p>
+          {isZh
+            ? '为了在无需注册收费的前提下持续覆盖独立 GPU 算力评测与站点托管开销，OpenOCRBench 通过两种透明方式获得支持：一是指向云端 GPU 算力市场或商业 OCR API（例如 Vast.ai、RunPod、Mistral OCR、LlamaCloud）的推荐链接（均按规范标注 rel="sponsored"，您点击或消费不会产生任何额外费用）；二是未来可能接入的展示型广告（如 Google AdSense）或清晰标识的开发者赞助位。'
+            : 'To keep OpenOCRBench free and fund ongoing GPU benchmark runs without paywalls, this site may earn referral commissions from outbound links to GPU cloud platforms and managed OCR APIs (such as Vast.ai, RunPod, Mistral, and LlamaCloud). All commercial referral links carry rel="sponsored" and add zero extra cost to you. We may also display clearly labeled advertising (such as Google AdSense) or independent developer sponsorships.'}
+        </p>
+        <p class="font-medium text-slate-900">
+          {isZh
+            ? '编辑独立承诺：任何联盟佣金、广告网络或商务赞助均不可购买排名、修改实测分数或隐藏商用协议风险警告。'
+            : 'Editorial firewall: No affiliate relationship, ad network, or sponsor can buy leaderboard placement, alter measured benchmark numbers, or suppress commercial license warnings.'}
+        </p>
+        <p>
+          <a href={localizePath(locale, '/privacy')} class="text-blue-700 font-semibold hover:underline">
+            {isZh ? '查看完整隐私政策与零上传工具技术保障 →' : 'Read our full Privacy Policy & Zero-Upload Guarantee →'}
+          </a>
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 5: Contact & Corrections -->
+    <section class="rounded-2xl bg-slate-950 text-slate-100 p-6 sm:p-8 border border-slate-800 space-y-4">
+      <div class="space-y-1.5">
+        <span class="text-xs font-mono uppercase tracking-wider text-blue-300 font-semibold">
+          {isZh ? '联系、纠错与新引擎提名' : 'Contact, Corrections & Engine Nominations'}
+        </span>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">
+          {isZh ? '发现配置偏差、协议变更或想提名新开源 OCR 引擎？' : 'Spot a Runtime Correction, License Change, or New Open OCR Engine?'}
+        </h2>
+        <p class="text-sm text-slate-300 leading-relaxed max-w-2xl">
+          {isZh
+            ? '如果您是模型维护者或一线工程师，欢迎发送更优的官方推理参数、许可证更新佐证、数据集纠错建议或开发者生态合作咨询至维护者邮箱：'
+            : 'Maintainers and ML engineers are welcome to send reproducible inference flags, updated license links, factual corrections, or developer sponsorship inquiries to our editorial contact:'}
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        <a
+          href="mailto:contact@openbench.cv"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono text-sm font-semibold transition-colors"
+        >
+          contact@openbench.cv
+        </a>
+        <span class="text-xs font-mono text-slate-400">
+          {isZh ? '典型响应：仅处理技术纠错、模型提名与合规垂询' : 'Corrections · Benchmarks · Compliance · Sponsorships'}
+        </span>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

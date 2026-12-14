@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+pipeline/remote_out/
+__pycache__/
+*.pyc
+.DS_Store
+*.log

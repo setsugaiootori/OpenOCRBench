@@ -1,0 +1,186 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { localizePath, type Locale } from '../i18n/translations';
+import { getCanonicalUrl } from '../lib/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+
+const title = isZh
+  ? '隐私政策、零上传浏览器工具保障与联盟/广告声明 | OpenOCRBench'
+  : 'Privacy Policy, Zero-Upload Browser Tool Guarantee & Disclosures | OpenOCRBench';
+const description = isZh
+  ? 'OpenOCRBench 隐私政策：承诺 /tool PDF 转 Markdown 与 PII 脱敏工具通过本地 pdf.worker.min.mjs 100% 浏览器运行、零文件上传；透明披露无 Cookie 统计、Cloudflare 边缘日志、联盟推广及 Google AdSense 广告政策。'
+  : 'OpenOCRBench Privacy Policy: 100% client-side local PDF-to-Markdown + PII Redactor via self-hosted pdf.worker.min.mjs with zero file uploads, no first-party tracking cookies, Cloudflare edge logs, affiliate links, and Google AdSense disclosures.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: title,
+  description,
+  url: getCanonicalUrl(localizePath(locale, '/privacy'), Astro.site),
+};
+---
+
+<BaseLayout title={title} description={description} locale={locale} jsonLd={jsonLd}>
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+    <!-- Header -->
+    <div class="max-w-3xl space-y-3">
+      <span class="text-xs font-mono uppercase tracking-wider text-emerald-700 font-semibold">
+        {isZh ? '零上传架构 · 隐私优先 · 政策透明' : 'Zero-Upload Architecture · Privacy First'}
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950">
+        {isZh ? '隐私政策与合规披露' : 'Privacy Policy & Compliance Disclosures'}
+      </h1>
+      <p class="text-sm font-mono text-slate-500">
+        {isZh ? '最后更新日期：2026 年 12 月' : 'Last Updated: December 2026'} · OpenOCRBench
+      </p>
+      <p class="text-base text-slate-600 leading-relaxed">
+        {isZh
+          ? 'OpenOCRBench 是一个纯静态构建的开发者技术评测网站。我们不要求注册登录，不建立用户画像库，并且为您在浏览器本地工具中打开的任何 PDF 文件提供严格的零上传保证。'
+          : 'OpenOCRBench is a statically generated developer benchmark site. We require no user accounts, maintain no user profile databases, and enforce a strict zero-upload architecture for our browser-based PDF tool.'}
+      </p>
+    </div>
+
+    <!-- Highlight Banner: Zero-Upload Tool Guarantee -->
+    <section class="rounded-2xl bg-slate-950 text-slate-100 p-6 sm:p-8 border border-slate-800 space-y-4">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          {isZh ? '核心技术承诺：0 字节文档上传' : 'Core Technical Guarantee: 0 Bytes Uploaded'}
+        </span>
+        <span class="text-xs font-mono text-slate-400">/vendor/pdf.worker.min.mjs</span>
+      </div>
+      <h2 class="text-xl font-bold text-white">
+        {isZh
+          ? '1. /tool 本地 PDF 转 Markdown + PII 隐私脱敏工具'
+          : '1. Zero-Upload /tool PDF-to-Markdown + Local PII Redactor'}
+      </h2>
+      <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+        <p>
+          {isZh
+            ? '当您使用 OpenOCRBench 的本地工具（/tool 或 /zh/tool）加载 PDF 文件进行 Markdown 转换与 PII 敏感信息脱敏时，所有解析与正则替换均 100% 在您本机浏览器内存中执行，通过本站同源静态托管的 pdfjs-dist Worker 脚本（/vendor/pdf.worker.min.mjs）完成，绝不向本站服务器或任何第三方 API 上传您的文件内容、文件名或脱敏结果。'
+            : 'When you load a PDF into our browser utility (/tool or /zh/tool) for Markdown conversion and PII redaction, 100% of parsing and regex scrubbing executes strictly inside your local browser memory via our self-hosted pdfjs-dist worker (/vendor/pdf.worker.min.mjs). Zero bytes of your document, filename, or extracted text are ever uploaded to OpenOCRBench or any third-party server.'}
+        </p>
+        <p>
+          {isZh
+            ? '技术自证方式：您可随时打开浏览器开发者工具的 Network（网络）面板，或在页面加载完成后断开网络连接，再拖入本地 PDF 验证全程网络上传流量为 0 KB。工具内置的「加载示例发票 / 中文财报」按钮仅用于从静态站点拉取公开 MIT 合成示例 PDF。'
+            : 'Self-verification: Open your browser DevTools → Network tab (or disconnect from the internet after page load) and drop a local PDF to verify zero outbound file uploads. The optional one-click sample buttons only fetch our public MIT-licensed synthetic PDFs from static storage.'}
+        </p>
+        <p class="text-xs text-amber-200/90 font-mono">
+          {isZh
+            ? '合规提示：PII 正则脱敏为辅助清洗工具，向外部大模型或第三方发送涉密/法务/医疗文档前，请务必人工复核最终输出。'
+            : 'Advisory: Regex-based PII redaction is an assistive safeguard; always perform a manual review before sharing sensitive legal, financial, or medical records externally.'}
+        </p>
+      </div>
+      <div class="pt-1">
+        <a
+          href={localizePath(locale, '/tool')}
+          class="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-emerald-300 hover:underline"
+        >
+          {isZh ? '前往零上传 PDF 工具页 →' : 'Open Zero-Upload PDF Tool →'}
+        </a>
+      </div>
+    </section>
+
+    <!-- Policy Details -->
+    <div class="space-y-6">
+      <!-- 2. Cookies & Personal Data -->
+      <section class="paper-card p-6 sm:p-8 space-y-3">
+        <h2 class="text-lg font-bold text-slate-950">
+          {isZh ? '2. 无账户注册与第一方零追踪 Cookie' : '2. No Accounts & No First-Party Tracking Cookies'}
+        </h2>
+        <p class="text-sm text-slate-700 leading-relaxed">
+          {isZh
+            ? 'OpenOCRBench 不设用户登录系统、评论表单或个人资料库，因此不主动收集您的姓名、电子邮箱或支付信息。本站第一方前端代码不写入广告追踪 Cookie，也不执行跨站浏览器指纹识别。'
+            : 'OpenOCRBench does not offer user accounts, sign-up forms, or comment databases, and does not collect personal profiles, names, or payment information. Our first-party code sets no tracking cookies and performs no cross-site browser fingerprinting.'}
+        </p>
+      </section>
+
+      <!-- 3. Cloudflare Edge Infrastructure Logs -->
+      <section class="paper-card p-6 sm:p-8 space-y-3">
+        <h2 class="text-lg font-bold text-slate-950">
+          {isZh ? '3. 静态托管与 Cloudflare 边缘网络日志' : '3. Static Hosting & Cloudflare Edge Logs'}
+        </h2>
+        <p class="text-sm text-slate-700 leading-relaxed">
+          {isZh
+            ? '本站托管于 Cloudflare Pages 全球静态边缘网络。与所有现代 CDN 类似，Cloudflare 在分发静态 HTML/CSS/JS 资源、防御 DDoS 攻击与维持 TLS 安全传输时，会自动处理短暂的网络请求元数据（如请求 IP、User-Agent、访问路径与响应状态码），其处理受 Cloudflare 官方隐私政策约束。OpenOCRBench 站长不导出、不关联亦不出售这些边缘日志。'
+            : 'This site is served statically via Cloudflare Pages. As with any global CDN, Cloudflare processes transient HTTP request metadata (such as IP address, user-agent, requested URL, and status code) strictly for content delivery, TLS termination, caching, and DDoS mitigation under Cloudflare’s privacy policy. OpenOCRBench does not export, profile, or sell edge logs.'}
+        </p>
+      </section>
+
+      <!-- 4. Privacy-Friendly Analytics -->
+      <section class="paper-card p-6 sm:p-8 space-y-3">
+        <h2 class="text-lg font-bold text-slate-950">
+          {isZh ? '4. 无 Cookie 聚合访问统计（Cloudflare Web Analytics）' : '4. Cookie-Free Aggregate Analytics (Cloudflare Web Analytics)'}
+        </h2>
+        <p class="text-sm text-slate-700 leading-relaxed">
+          {isZh
+            ? '为评估哪些开源 OCR 对比页面与工具最受开发者欢迎并优化页面性能（Core Web Vitals），本站可能启用隐私优先的 Cloudflare Web Analytics。该统计不依赖 Cookie 或 localStorage，不跨站跟踪个人访客，仅汇总页面浏览量、来源域名与加载耗时等匿名聚合指标。'
+            : 'To understand which OCR benchmarks and comparisons are most useful and monitor Core Web Vitals, OpenOCRBench may run privacy-first Cloudflare Web Analytics. It does not use cookies, localStorage, or cross-site identifiers, collecting only aggregate pageview, referrer, and performance metrics.'}
+        </p>
+      </section>
+
+      <!-- 5. Affiliate Links Disclosure -->
+      <section class="paper-card p-6 sm:p-8 space-y-3">
+        <h2 class="text-lg font-bold text-slate-950">
+          {isZh ? '5. 联盟推广链接披露（rel="sponsored"）' : '5. Affiliate Referral Links (rel="sponsored")'}
+        </h2>
+        <p class="text-sm text-slate-700 leading-relaxed">
+          {isZh
+            ? '本站页面（包括成本计算器与部署推荐模块）包含指向外部云算力平台与托管 OCR API（如 Vast.ai、RunPod、Mistral OCR、LlamaCloud）的推广或参考链接。此类出站链接按搜索引擎规范添加 rel="noopener noreferrer sponsored" 属性。当您点击并跳转至第三方网站后，您的浏览与注册行为将受对应服务商自身的隐私政策与 Cookie 规则管辖。'
+            : 'Certain pages—such as our GPU Cost Calculator and cloud deployment cards—contain outbound referral links to cloud GPU providers and managed OCR APIs (including Vast.ai, RunPod, Mistral, and LlamaCloud). All partner links carry rel="noopener noreferrer sponsored". Once you leave OpenOCRBench via an external link, the destination provider’s own privacy policy and cookie practices apply.'}
+        </p>
+      </section>
+
+      <!-- 6. Display Advertising & Google AdSense -->
+      <section class="paper-card p-6 sm:p-8 space-y-3">
+        <h2 class="text-lg font-bold text-slate-950">
+          {isZh ? '6. 展示广告与 Google AdSense 披露' : '6. Display Advertising & Google AdSense Disclosure'}
+        </h2>
+        <div class="space-y-2.5 text-sm text-slate-700 leading-relaxed">
+          <p>
+            {isZh
+              ? '为支持长期免费维护与新 GPU 实测，本站使用 Google AdSense（发布商 ID：ca-pub-8277773151444134）展示广告。Google 及其第三方广告供应商可能会使用 Cookie，根据您此前访问本站或其他网站的记录向您展示相关广告。'
+              : 'To sustainably fund free access and ongoing hardware benchmarks, OpenOCRBench uses Google AdSense (publisher ID ca-pub-8277773151444134). Google and third-party vendors may use cookies to serve ads based on a user’s prior visits to this website or other websites.'}
+          </p>
+          <p>
+            {isZh
+              ? '用户选择权：您随时可以访问 Google 广告设置（https://adssettings.google.com/）或 https://www.aboutads.info/choices 关闭个性化广告，亦可在浏览器隐私设置中直接拦截或清除第三方 Cookie。无论广告展示与否，/tool 本地 PDF 转换与脱敏引擎始终严格保持 100% 零文档上传。'
+              : 'Your choices: You may opt out of personalized advertising at any time via Google Ads Settings (https://adssettings.google.com/) or https://www.aboutads.info/choices, or block/clear third-party cookies directly in your browser settings. Regardless of display ads, our /tool PDF converter and PII redactor always remain 100% client-side with zero document uploads.'}
+          </p>
+        </div>
+      </section>
+
+      <!-- 7. Contact -->
+      <section class="paper-card p-6 sm:p-8 space-y-3">
+        <h2 class="text-lg font-bold text-slate-950">
+          {isZh ? '7. 隐私与合规联系渠道' : '7. Privacy & Compliance Contact'}
+        </h2>
+        <p class="text-sm text-slate-700 leading-relaxed">
+          {isZh
+            ? '若您对本隐私政策、零上传工具实现细节或合规披露有任何疑问，请通过维护者邮箱联系我们：'
+            : 'If you have questions about this Privacy Policy, our client-side PDF tool architecture, or compliance disclosures, please contact us at:'}
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a
+            href="mailto:contact@openbench.cv"
+            class="inline-flex items-center px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-mono text-xs font-semibold transition-colors"
+          >
+            contact@openbench.cv
+          </a>
+          <a
+            href={localizePath(locale, '/about')}
+            class="text-xs font-semibold text-blue-700 hover:underline"
+          >
+            {isZh ? '查看关于我们与编辑披露 →' : 'Read About OpenOCRBench →'}
+          </a>
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,90 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AffiliateCtaBox from '../components/AffiliateCtaBox.astro';
+import { COMPARE_PAIRS, getEngineBySlug, formatMetric } from '../lib/data';
+import { localizePath, type Locale } from '../i18n/translations';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+
+const title = isZh
+  ? '开源 OCR 引擎两两对比大全（PaddleOCR-VL / olmOCR-2 / Chandra 2 / dots.ocr / GLM-OCR / Docling / MinerU）| OpenOCRBench'
+  : 'Open-Source OCR Head-to-Head Comparisons (PaddleOCR-VL, olmOCR-2, Chandra 2, dots.ocr, GLM-OCR, Docling) | OpenOCRBench';
+const description = isZh
+  ? `基于 NVIDIA L4 GPU 真实跑分的 ${COMPARE_PAIRS.length} 组热门文档解析引擎对比：准确率、扫描件表现、中文表格召回、显存占用、商用许可证风险与 TCO 成本一网打尽。`
+  : `Compare 10 verified 2026 open-source OCR engines and 2 commercial APIs across ${COMPARE_PAIRS.length} side-by-side NVIDIA L4 GPU showdowns: accuracy, latency, VRAM, and commercial license analysis.`;
+---
+
+<BaseLayout title={title} description={description} locale={locale}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+    <div class="max-w-3xl space-y-2">
+      <span class="text-xs font-mono uppercase tracking-wider text-blue-700 font-semibold">
+        {isZh ? '架构选型矩阵' : 'Architecture & TCO Showdowns'}
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950">
+        {isZh ? '开源 OCR 与商业解析 API 横向对比' : 'Head-to-Head OCR Engine Comparisons'}
+      </h1>
+      <p class="text-base text-slate-600 leading-relaxed">
+        {isZh
+          ? '每一组对比均附带 NVIDIA L4 实测数据、4 份企业 PDF 分项拆解、商用协议对比及真实 Markdown 并排预览。'
+          : 'Every comparison pairs real NVIDIA L4 metrics, per-document breakdowns across 4 enterprise PDFs, license compliance checks, and live Markdown output inspection.'}
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {COMPARE_PAIRS.map((pair) => {
+        const left = getEngineBySlug(pair.leftSlug);
+        const right = getEngineBySlug(pair.rightSlug);
+        return (
+          <a
+            href={localizePath(locale, `/compare/${pair.slug}`)}
+            class="paper-card p-5 hover:border-blue-600 transition-all flex flex-col justify-between gap-4 group"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-bold text-lg text-slate-950 group-hover:text-blue-700 transition-colors">
+                  {left?.name || pair.leftSlug} <span class="text-slate-400 font-normal">vs</span> {right?.name || pair.rightSlug}
+                </h2>
+                <span class="text-blue-700 font-mono text-sm">→</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                {isZh ? pair.focusZh : pair.focusEn}
+              </p>
+            </div>
+
+            {left && right && (
+              <div class="grid grid-cols-2 gap-2 pt-3 border-t border-[#ece9e2] text-[11px] font-mono">
+                <div class="bg-[#faf9f6] rounded p-2">
+                  <div class="font-semibold text-slate-800 truncate">{left.name}</div>
+                  <div class="text-slate-600 mt-0.5">
+                    {left.metrics.charAccuracyPct !== null
+                      ? `Acc ${formatMetric(left.metrics.charAccuracyPct, '%', 1)} · ${formatMetric(left.metrics.secPerPage, 's', 2)}`
+                      : left.apiPricePer1kPages !== null
+                      ? `$${left.apiPricePer1kPages.toFixed(2)}/1K p`
+                      : left.status}
+                  </div>
+                </div>
+                <div class="bg-[#faf9f6] rounded p-2">
+                  <div class="font-semibold text-slate-800 truncate">{right.name}</div>
+                  <div class="text-slate-600 mt-0.5">
+                    {right.metrics.charAccuracyPct !== null
+                      ? `Acc ${formatMetric(right.metrics.charAccuracyPct, '%', 1)} · ${formatMetric(right.metrics.secPerPage, 's', 2)}`
+                      : right.apiPricePer1kPages !== null
+                      ? `$${right.apiPricePer1kPages.toFixed(2)}/1K p`
+                      : right.status}
+                  </div>
+                </div>
+              </div>
+            )}
+          </a>
+        );
+      })}
+    </div>
+
+    <AffiliateCtaBox locale={locale} />
+  </div>
+</BaseLayout>

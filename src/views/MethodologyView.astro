@@ -1,0 +1,182 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LicenseMatrix from '../components/LicenseMatrix.astro';
+import { benchmarks, getAllDocuments } from '../lib/data';
+import { localizePath, type Locale } from '../i18n/translations';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+const hw = benchmarks.hardware;
+const docs = getAllDocuments();
+
+const title = isZh
+  ? '评测方法论、NVIDIA L4 硬件环境与 4 份基准测试 PDF 下载 | OpenOCRBench'
+  : 'Benchmark Methodology, NVIDIA L4 Hardware Telemetry & Sample PDFs | OpenOCRBench';
+const description = isZh
+  ? '了解 OpenOCRBench 在 NVIDIA L4 24GB 上的隔离虚拟环境评测流程、字符准确率 CER 归一化公式、表格关键数值召回率、显存采样方式，并免费下载全部 4 份 MIT 协议测试 PDF。'
+  : 'Full reproducible methodology for OpenOCRBench: NVIDIA L4 24GB hardware telemetry, normalized CER accuracy formula, table key-cell recall, VRAM polling, and free downloads of all 4 benchmark PDFs.';
+---
+
+<BaseLayout title={title} description={description} locale={locale}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-14">
+    <div class="max-w-3xl space-y-2">
+      <span class="text-xs font-mono uppercase tracking-wider text-blue-700 font-semibold">
+        {isZh ? '公开透明 · 100% 可复现' : 'Transparent & Reproducible Protocol'}
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950">
+        {isZh ? 'OpenOCRBench 实测方法论与基准语料下载' : 'Methodology, Hardware Telemetry & Benchmark Suite'}
+      </h1>
+      <p class="text-base text-slate-600 leading-relaxed">
+        {isZh
+          ? '我们坚持「绝不编造任何一条数据」的原则：每款标记为 L4 实测通过的开源引擎均在独立隔离虚拟环境中真实执行于同一型号 NVIDIA L4 显卡，并公开全部原始 Markdown 输出与测试 PDF 供社区复核。'
+          : 'OpenOCRBench follows a strict zero-fabrication policy: every verified open-source engine executes verbatim in an isolated Python environment on an NVIDIA L4 GPU, with all 4 input PDFs and captured Markdown outputs published for public audit.'}
+      </p>
+    </div>
+
+    <!-- Hardware Spec Table -->
+    <section class="paper-card overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#e2dfd7] bg-[#f6f4ee] flex items-center justify-between">
+        <h2 class="text-sm font-mono font-bold uppercase tracking-wider text-slate-800">
+          {isZh ? '1. 真实采集硬件环境遥测' : '1. Captured Benchmark Hardware Telemetry'}
+        </h2>
+        <span class="text-xs font-mono text-emerald-700 font-semibold">Verified Run · {hw.capturedAt}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#ece9e2] text-sm">
+        <div class="p-4">
+          <div class="text-xs font-mono text-slate-500">GPU Accelerator</div>
+          <div class="font-mono font-bold text-slate-950 mt-1">{hw.gpuName || 'NVIDIA L4'} ({hw.gpuVramGb || 24} GB)</div>
+          <div class="text-xs font-mono text-slate-500 mt-0.5">{hw.nvidiaSmi || 'L4 24GB GDDR6'}</div>
+        </div>
+        <div class="p-4">
+          <div class="text-xs font-mono text-slate-500">CUDA & PyTorch</div>
+          <div class="font-mono font-bold text-slate-950 mt-1">CUDA {hw.cudaVersion || '12.4+'}</div>
+          <div class="text-xs font-mono text-slate-500 mt-0.5">Base PyTorch {hw.torch || '2.x'}</div>
+        </div>
+        <div class="p-4">
+          <div class="text-xs font-mono text-slate-500">Host CPU & OS</div>
+          <div class="font-mono font-bold text-slate-950 mt-1 truncate">{hw.cpuModel || 'Intel Xeon'}</div>
+          <div class="text-xs font-mono text-slate-500 mt-0.5 truncate">{hw.os}</div>
+        </div>
+        <div class="p-4">
+          <div class="text-xs font-mono text-slate-500">Process Isolation</div>
+          <div class="font-mono font-bold text-slate-950 mt-1">1 Engine = 1 Fresh Process</div>
+          <div class="text-xs font-mono text-slate-500 mt-0.5">uv isolated venvs + warm pass</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Benchmark PDFs Download Gallery -->
+    <section class="space-y-4">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-950">
+          {isZh ? '2. 全部 4 份企业级基准测试 PDF（MIT 协议免费下载）' : '2. The 4 Enterprise Benchmark PDFs (Free MIT Downloads)'}
+        </h2>
+        <p class="text-sm text-slate-600 mt-1">
+          {isZh
+            ? '所有 PDF 均通过开源 Python 脚本确定性合成（不含任何受版权或隐私保护的真实客户数据），中文文档采用 Noto Sans CJK 字体渲染，扫描件采用 150-DPI 栅格化 + 1.45° 旋转与纸张噪点处理。'
+            : 'All 4 PDFs are synthetically generated via our reproducible Python script using Noto Sans CJK for Chinese typography and 150-DPI skewed rasterization (zero text layer) for the scanned NDA.'}
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        {docs.map((d) => (
+          <div class="paper-card overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="bg-[#f3f1eb] p-3 border-b border-[#e2dfd7]">
+                <img
+                  src={d.previewUrl}
+                  alt={d.titleEn}
+                  loading="lazy"
+                  class="w-full h-56 object-contain rounded border border-slate-300 bg-white"
+                />
+              </div>
+              <div class="p-4 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-mono font-semibold text-blue-700">{d.filename}</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-stone-100 border border-stone-200 text-slate-600">
+                    {(d.pdfBytes / 1024).toFixed(1)} KB
+                  </span>
+                </div>
+                <h3 class="font-bold text-slate-950 text-sm">{isZh ? d.titleZh : d.titleEn}</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">{isZh ? d.descZh : d.descEn}</p>
+                <div class="text-[11px] font-mono text-slate-500 pt-1">
+                  {isZh ? `校验关键单元: ${d.keyCells.length} 项` : `Tracked key cells: ${d.keyCells.length}`}
+                </div>
+              </div>
+            </div>
+            <div class="px-4 pb-4 pt-2 flex items-center gap-2">
+              <a
+                href={d.pdfUrl}
+                download
+                class="flex-1 text-center py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-mono font-semibold transition-colors"
+              >
+                {isZh ? '下载 PDF ↓' : 'Download PDF ↓'}
+              </a>
+              <a
+                href={localizePath(locale, '/tool')}
+                class="py-2 px-3 rounded-lg bg-white hover:bg-stone-100 text-slate-700 border border-[#d6d2c8] text-xs font-mono font-semibold transition-colors"
+              >
+                {isZh ? '工具打开' : 'Test'}
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Exact Scoring Formulas -->
+    <section class="paper-card p-6 sm:p-8 space-y-5">
+      <h2 class="text-2xl font-bold text-slate-950">
+        {isZh ? '3. 核心评测指标与计算公式' : '3. Metric Definitions & Scoring Formulas'}
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-slate-700">
+        <div class="paper-inset p-5 space-y-2">
+          <h3 class="font-mono font-bold text-slate-950">Character Accuracy (charAccuracyPct)</h3>
+          <pre class="bg-slate-950 text-blue-300 font-mono text-xs p-3 rounded-lg overflow-x-auto"><code>CER = Levenshtein(norm(pred), norm(gt)) / max(|norm(gt)|, 1)
+charAccuracyPct = clamp(100 * (1 - CER), 0, 100)</code></pre>
+          <p class="text-xs leading-relaxed text-slate-600">
+            {isZh
+              ? '为公平对待 Markdown 管道表与 HTML <table> 两种输出风格，计算编辑距离前会对预测值与标准参考执行完全一致的归一化：Unicode NFKC、移除 HTML/grounding 标签与纯 Markdown 标点、统一空白符与中文字符间距。但严格保留文字顺序，双栏阅读顺序错乱会被 Levenshtein 距离如实扣分。'
+              : 'To treat Markdown pipe tables and HTML <table> outputs fairly, both prediction and ground truth undergo identical normalization (NFKC, strip HTML/grounding tags & pure markdown punctuation, normalize whitespace/CJK spacing). Reading-order scrambles on two-column layouts are faithfully penalized by Levenshtein edit distance.'}
+          </p>
+        </div>
+
+        <div class="paper-inset p-5 space-y-2">
+          <h3 class="font-mono font-bold text-slate-950">Table Key-Cell Recall (tableAccuracyPct)</h3>
+          <pre class="bg-slate-950 text-emerald-300 font-mono text-xs p-3 rounded-lg overflow-x-auto"><code>tableAccuracyPct = (matched_cells / 41_total_cells) * 100</code></pre>
+          <p class="text-xs leading-relaxed text-slate-600">
+            {isZh
+              ? '汇总 invoice-en.pdf（18 个关键单号/单价/总额单元）与 financial-table-zh.pdf（23 个股票代码/财务数值/同环比单元）共 41 个高价值精确单元的召回率，直接检验企业财务与账单数字是否发生漏字或幻觉篡改。'
+              : 'Measures exact recall across 41 critical numeric & identifier tokens (18 from invoice-en.pdf + 23 from financial-table-zh.pdf, such as $2,466.64, 4,826.50, +52.1%, 688912.SH) to catch dropped decimals or numeric hallucinations.'}
+          </p>
+        </div>
+
+        <div class="paper-inset p-5 space-y-2">
+          <h3 class="font-mono font-bold text-slate-950">Scanned Accuracy (scannedAccuracyPct)</h3>
+          <p class="text-xs leading-relaxed text-slate-600">
+            {isZh
+              ? '专指 150-DPI 纯图像扫描件 scanned-contract.pdf 上的字符准确率。我们已通过 PyMuPDF 断言确认该 PDF 内嵌文本层为空字符串，从而直观区分真正具备视觉 OCR 能力的引擎与纯文本层提取器（如关闭外部 OCR 后的 PyMuPDF4LLM，得分为 0.0%）。'
+              : 'Character accuracy specifically on scanned-contract.pdf (150-DPI skewed raster scan verified to have zero embedded PDF text layer). Immediately separates true visual OCR engines from pure text-layer extractors (0.0%).'}
+          </p>
+        </div>
+
+        <div class="paper-inset p-5 space-y-2">
+          <h3 class="font-mono font-bold text-slate-950">Warm Latency & Peak VRAM (sec/page, GB)</h3>
+          <p class="text-xs leading-relaxed text-slate-600">
+            {isZh
+              ? '每款引擎在加载权重并完成至少 1 次不计时的预热文档后，同步执行 torch.cuda.synchronize() 并计时测量 4 份文档的平均单页耗时。峰值显存同时采集 PyTorch CUDA 峰值与后台 150ms 轮询的 nvidia-smi memory.used，取两者较大值以涵盖 ONNX/子进程真实显存需求。'
+              : 'Measured after model weight loading and at least one uncounted warmup document using torch.cuda.synchronize(). Peak VRAM takes max(torch.cuda.max_memory_reserved, 150ms nvidia-smi memory.used polling) so ONNX Runtime and subprocess engines report true hardware requirements.'}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- License Matrix -->
+    <LicenseMatrix locale={locale} />
+  </div>
+</BaseLayout>

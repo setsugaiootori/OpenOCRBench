@@ -1,0 +1,63 @@
+---
+import { getPartner } from '../lib/data';
+import { t, type Locale } from '../i18n/translations';
+
+interface Props {
+  locale: Locale;
+  partnerIds?: string[];
+  heading?: string;
+  subtext?: string;
+}
+
+const {
+  locale,
+  partnerIds = ['vastai', 'novita', 'mistral'],
+  heading,
+  subtext,
+} = Astro.props;
+
+const partners = partnerIds.map((id) => getPartner(id));
+---
+
+<section class="rounded-xl bg-[#0b1220] text-white overflow-hidden">
+  <div class="px-6 py-7 sm:px-8 border-b border-white/12">
+    <h2 class="text-[1.5rem] font-bold tracking-tight text-white">
+      {heading || t(locale, 'ctaCloudTitle')}
+    </h2>
+    <p class="text-[0.9375rem] text-slate-300 mt-1.5 max-w-[62ch]">
+      {subtext || t(locale, 'ctaCloudDesc')}
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/12">
+    {partners.map((p) => (
+      <div class="p-6 sm:p-7 flex flex-col justify-between gap-5">
+        <div class="space-y-2">
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="font-semibold text-[0.9375rem] text-white">{p.name}</span>
+            <span class="text-[0.8125rem] font-medium text-blue-300">
+              {locale === 'zh' ? p.badgeZh : p.badgeEn}
+            </span>
+          </div>
+          <div class="text-[0.8125rem] font-medium text-emerald-300 tabular-nums">
+            {locale === 'zh' ? p.priceNoteZh : p.priceNoteEn}
+          </div>
+          <p class="text-[0.8125rem] text-slate-300 leading-relaxed">
+            {locale === 'zh' ? p.descZh : p.descEn}
+          </p>
+        </div>
+        <div>
+          <a
+            href={p.url}
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+            class="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-blue-300 hover:text-white link-interactive"
+          >
+            {locale === 'zh' ? p.ctaZh : p.ctaEn}
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>

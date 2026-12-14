@@ -1,0 +1,323 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PdfMarkdownDiffInspector from '../components/PdfMarkdownDiffInspector.astro';
+import AffiliateCtaBox from '../components/AffiliateCtaBox.astro';
+import {
+  COMPARE_PAIRS,
+  getAllDocuments,
+  getEngineBySlug,
+  formatMetric,
+  type ComparePair,
+  type EngineRecord,
+} from '../lib/data';
+import { localizePath, type Locale } from '../i18n/translations';
+
+interface Props {
+  locale: Locale;
+  pair: ComparePair;
+  left: EngineRecord;
+  right: EngineRecord;
+}
+
+const { locale, pair, left, right } = Astro.props;
+const isZh = locale === 'zh';
+const docs = getAllDocuments();
+
+const title = isZh
+  ? `${left.name} vs ${right.name}（2026 NVIDIA L4 实测对比：准确率、速度、显存与商用协议）| OpenOCRBench`
+  : `${left.name} vs ${right.name} (2026 NVIDIA L4 Benchmark: Accuracy, Speed, VRAM & License) | OpenOCRBench`;
+const description = isZh
+  ? `${left.name} 与 ${right.name} 在真实企业 PDF（英文账单、中文财报、双栏公式论文与扫描 NDA）上的 NVIDIA L4 GPU 实测对比、商用许可证审查与月度成本测算。`
+  : `Head-to-head NVIDIA L4 GPU comparison of ${left.name} vs ${right.name}: verified character accuracy, scanned contract OCR, bilingual tables, peak VRAM, and license compliance.`;
+
+function est100kCost(e: EngineRecord): string {
+  if (e.apiPricePer1kPages !== null) {
+    return `$${(e.apiPricePer1kPages * 100).toFixed(0)} (API)`;
+  }
+  if (e.metrics.secPerPage !== null) {
+    if (e.metrics.peakVramGb === 0) return '~$0.50 (CPU)';
+    const hrs = (100000 * e.metrics.secPerPage * 1.15) / 3600;
+    return `~$${(hrs * 0.42).toFixed(2)} (Vast L4)`;
+  }
+  return '—';
+}
+
+const rows = [
+  {
+    label: isZh ? '综合字符准确率' : 'Overall Char Accuracy',
+    lVal: formatMetric(left.metrics.charAccuracyPct, '%', 1),
+    rVal: formatMetric(right.metrics.charAccuracyPct, '%', 1),
+    winner:
+      left.metrics.charAccuracyPct !== null && right.metrics.charAccuracyPct !== null
+        ? left.metrics.charAccuracyPct > right.metrics.charAccuracyPct
+          ? 'left'
+          : right.metrics.charAccuracyPct > left.metrics.charAccuracyPct
+          ? 'right'
+          : 'tie'
+        : 'none',
+  },
+  {
+    label: isZh ? '150-DPI 扫描件准确率' : 'Scanned NDA Accuracy',
+    lVal: formatMetric(left.metrics.scannedAccuracyPct, '%', 1),
+    rVal: formatMetric(right.metrics.scannedAccuracyPct, '%', 1),
+    winner:
+      left.metrics.scannedAccuracyPct !== null && right.metrics.scannedAccuracyPct !== null
+        ? left.metrics.scannedAccuracyPct > right.metrics.scannedAccuracyPct
+          ? 'left'
+          : right.metrics.scannedAccuracyPct > left.metrics.scannedAccuracyPct
+          ? 'right'
+          : 'tie'
+        : 'none',
+  },
+  {
+    label: isZh ? '中英表格数值召回率' : 'Table Key-Cell Recall',
+    lVal: formatMetric(left.metrics.tableAccuracyPct, '%', 1),
+    rVal: formatMetric(right.metrics.tableAccuracyPct, '%', 1),
+    winner:
+      left.metrics.tableAccuracyPct !== null && right.metrics.tableAccuracyPct !== null
+        ? left.metrics.tableAccuracyPct > right.metrics.tableAccuracyPct
+          ? 'left'
+          : right.metrics.tableAccuracyPct > left.metrics.tableAccuracyPct
+          ? 'right'
+          : 'tie'
+        : 'none',
+  },
+  {
+    label: isZh ? '单页平均耗时 (越低越快)' : 'Warm Latency (sec/page)',
+    lVal:
+      left.metrics.secPerPage !== null
+        ? `${left.metrics.secPerPage < 0.1 ? left.metrics.secPerPage.toFixed(3) : left.metrics.secPerPage.toFixed(2)}s`
+        : '—',
+    rVal:
+      right.metrics.secPerPage !== null
+        ? `${right.metrics.secPerPage < 0.1 ? right.metrics.secPerPage.toFixed(3) : right.metrics.secPerPage.toFixed(2)}s`
+        : '—',
+    winner:
+      left.metrics.secPerPage !== null && right.metrics.secPerPage !== null
+        ? left.metrics.secPerPage < right.metrics.secPerPage
+          ? 'left'
+          : right.metrics.secPerPage < left.metrics.secPerPage
+          ? 'right'
+          : 'tie'
+        : 'none',
+  },
+  {
+    label: isZh ? '峰值 GPU 显存 (越低越省)' : 'Peak L4 VRAM',
+    lVal:
+      left.metrics.peakVramGb !== null
+        ? left.metrics.peakVramGb === 0
+          ? '0 GB (CPU)'
+          : `${left.metrics.peakVramGb.toFixed(2)} GB`
+        : left.category === 'commercial'
+        ? 'Cloud API'
+        : '—',
+    rVal:
+      right.metrics.peakVramGb !== null
+        ? right.metrics.peakVramGb === 0
+          ? '0 GB (CPU)'
+          : `${right.metrics.peakVramGb.toFixed(2)} GB`
+        : right.category === 'commercial'
+        ? 'Cloud API'
+        : '—',
+    winner:
+      left.metrics.peakVramGb !== null && right.metrics.peakVramGb !== null
+        ? left.metrics.peakVramGb < right.metrics.peakVramGb
+          ? 'left'
+          : right.metrics.peakVramGb < left.metrics.peakVramGb
+          ? 'right'
+          : 'tie'
+        : 'none',
+  },
+  {
+    label: isZh ? '10 万页估算成本' : 'Est. Cost / 100K Pages',
+    lVal: est100kCost(left),
+    rVal: est100kCost(right),
+    winner: 'none',
+  },
+  {
+    label: isZh ? '开源与商用协议' : 'License & Compliance',
+    lVal: left.license,
+    rVal: right.license,
+    winner:
+      left.licenseTier === 'permissive' && right.licenseTier !== 'permissive'
+        ? 'left'
+        : right.licenseTier === 'permissive' && left.licenseTier !== 'permissive'
+        ? 'right'
+        : 'none',
+  },
+];
+
+const otherPairs = COMPARE_PAIRS.filter((p) => p.slug !== pair.slug).slice(0, 6);
+---
+
+<BaseLayout title={title} description={description} locale={locale}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+    <div class="flex items-center gap-2 text-xs font-mono text-slate-500">
+      <a href={localizePath(locale, '/')} class="hover:text-blue-700">{isZh ? '总榜' : 'Leaderboard'}</a>
+      <span>/</span>
+      <a href={localizePath(locale, '/compare')} class="hover:text-blue-700">{isZh ? '引擎对比' : 'Compare'}</a>
+      <span>/</span>
+      <span class="text-slate-900">{pair.slug}</span>
+    </div>
+
+    <!-- Header -->
+    <section class="paper-card p-6 sm:p-8 space-y-4">
+      <span class="inline-block text-xs font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+        {isZh ? 'NVIDIA L4 24GB 实测对决' : 'Verified NVIDIA L4 Head-to-Head'}
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950">
+        {left.name} <span class="text-slate-400 font-light">vs</span> {right.name}
+      </h1>
+      <p class="text-base text-slate-600 max-w-3xl">
+        {isZh ? pair.focusZh : pair.focusEn}
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">
+        {[left, right].map((e) => (
+          <div class="paper-inset p-4 flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <a href={localizePath(locale, `/models/${e.slug}`)} class="font-bold text-lg text-slate-950 hover:text-blue-700">
+                  {e.name}
+                </a>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                  {e.org}
+                </span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                {isZh ? e.summaryZh : e.summaryEn}
+              </p>
+            </div>
+            <div class="text-[11px] font-mono text-slate-500 pt-2 border-t border-[#e2dfd7]">
+              {isZh ? e.licenseWarningZh : e.licenseWarningEn}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Core Metrics Matrix -->
+    <section class="paper-card overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#e2dfd7] bg-[#f6f4ee]">
+        <h2 class="text-sm font-mono font-bold uppercase tracking-wider text-slate-800">
+          {isZh ? '核心维度实测对照表' : 'Verified Metrics Breakdown'}
+        </h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-[#e2dfd7] bg-[#faf9f6] text-xs font-mono text-slate-500 uppercase">
+              <th class="py-3 px-5">{isZh ? '评测指标' : 'Dimension'}</th>
+              <th class="py-3 px-5">{left.name}</th>
+              <th class="py-3 px-5">{right.name}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#ece9e2]">
+            {rows.map((r) => (
+              <tr>
+                <td class="py-3.5 px-5 font-medium text-slate-700">{r.label}</td>
+                <td class={`py-3.5 px-5 font-mono tabular-nums ${r.winner === 'left' ? 'bg-emerald-50/70 font-bold text-emerald-900' : 'text-slate-900'}`}>
+                  {r.lVal}
+                  {r.winner === 'left' && <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white">WIN</span>}
+                </td>
+                <td class={`py-3.5 px-5 font-mono tabular-nums ${r.winner === 'right' ? 'bg-emerald-50/70 font-bold text-emerald-900' : 'text-slate-900'}`}>
+                  {r.rVal}
+                  {r.winner === 'right' && <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-emerald-600 text-white">WIN</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Per-Document Breakdown (when at least one is verified) -->
+    {(left.status === 'verified' || right.status === 'verified') && (
+      <section class="paper-card overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#e2dfd7] bg-[#f6f4ee]">
+          <h2 class="text-sm font-mono font-bold uppercase tracking-wider text-slate-800">
+            {isZh ? '4 份企业测试 PDF 分项准确率与延迟' : 'Per-Document Accuracy & Latency Breakdown'}
+          </h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-[#e2dfd7] bg-[#faf9f6] text-xs font-mono text-slate-500 uppercase">
+                <th class="py-3 px-5">{isZh ? '测试文档' : 'Test PDF'}</th>
+                <th class="py-3 px-5">{left.name}</th>
+                <th class="py-3 px-5">{right.name}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#ece9e2]">
+              {docs.map((d) => {
+                const ld = left.documents?.[d.id];
+                const rd = right.documents?.[d.id];
+                return (
+                  <tr>
+                    <td class="py-3.5 px-5">
+                      <div class="font-semibold text-slate-900">{isZh ? d.titleZh : d.titleEn}</div>
+                      <div class="text-xs font-mono text-slate-500">{d.filename}</div>
+                    </td>
+                    <td class="py-3.5 px-5 font-mono text-xs tabular-nums">
+                      {ld ? (
+                        <div>
+                          <span class="font-bold text-slate-950">{ld.charAccuracyPct.toFixed(1)}%</span>
+                          <span class="text-slate-500"> · {ld.keyCellsMatched}/{ld.keyCellsTotal} cells · {ld.sec < 0.1 ? ld.sec.toFixed(3) : ld.sec.toFixed(2)}s</span>
+                        </div>
+                      ) : (
+                        <span class="text-slate-400">{left.status === 'reference' ? (isZh ? '商用 API 价格参考' : 'Cloud API pricing ref') : '—'}</span>
+                      )}
+                    </td>
+                    <td class="py-3.5 px-5 font-mono text-xs tabular-nums">
+                      {rd ? (
+                        <div>
+                          <span class="font-bold text-slate-950">{rd.charAccuracyPct.toFixed(1)}%</span>
+                          <span class="text-slate-500"> · {rd.keyCellsMatched}/{rd.keyCellsTotal} cells · {rd.sec < 0.1 ? rd.sec.toFixed(3) : rd.sec.toFixed(2)}s</span>
+                        </div>
+                      ) : (
+                        <span class="text-slate-400">{right.status === 'reference' ? (isZh ? '商用 API 价格参考' : 'Cloud API pricing ref') : '—'}</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    <!-- Embedded Live Side-by-Side Diff Lab pre-selected to Left vs Right -->
+    <PdfMarkdownDiffInspector
+      locale={locale}
+      defaultEngineA={left.status === 'verified' ? left.slug : undefined}
+      defaultEngineB={right.status === 'verified' ? right.slug : 'ground-truth'}
+    />
+
+    <!-- Other Comparisons -->
+    <section class="space-y-3">
+      <h2 class="text-xl font-bold text-slate-950">
+        {isZh ? '更多热门对比' : 'More OCR Comparisons'}
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        {otherPairs.map((op) => {
+          const ol = getEngineBySlug(op.leftSlug);
+          const or = getEngineBySlug(op.rightSlug);
+          return (
+            <a
+              href={localizePath(locale, `/compare/${op.slug}`)}
+              class="paper-card p-4 hover:border-blue-600 transition-colors"
+            >
+              <div class="font-bold text-slate-950">
+                {ol?.name || op.leftSlug} vs {or?.name || op.rightSlug}
+              </div>
+              <p class="text-xs text-slate-600 mt-1">{isZh ? op.focusZh : op.focusEn}</p>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+
+    <AffiliateCtaBox locale={locale} />
+  </div>
+</BaseLayout>

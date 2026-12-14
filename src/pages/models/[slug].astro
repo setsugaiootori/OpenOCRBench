@@ -1,0 +1,19 @@
+---
+import ModelDetailView from '../../views/ModelDetailView.astro';
+import { getAllEngines, type EngineRecord } from '../../lib/data';
+
+export function getStaticPaths() {
+  return getAllEngines().map((engine) => ({
+    params: { slug: engine.slug },
+    props: { engine },
+  }));
+}
+
+interface Props {
+  engine: EngineRecord;
+}
+
+const { engine } = Astro.props;
+---
+
+<ModelDetailView locale="en" engine={engine} />

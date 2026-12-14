@@ -1,0 +1,177 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LeaderboardTable from '../components/LeaderboardTable.astro';
+import PdfMarkdownDiffInspector from '../components/PdfMarkdownDiffInspector.astro';
+import CostCalculator from '../components/CostCalculator.astro';
+import LicenseMatrix from '../components/LicenseMatrix.astro';
+import AffiliateCtaBox from '../components/AffiliateCtaBox.astro';
+import { benchmarks, COMPARE_PAIRS, getEngineBySlug } from '../lib/data';
+import { t, localizePath, type Locale } from '../i18n/translations';
+import { SITE_URL } from '../lib/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+const hw = benchmarks.hardware;
+
+const title = isZh
+  ? 'OpenOCRBench: 2026 开源 OCR 与 PDF 转 Markdown 实测总榜'
+  : 'OpenOCRBench: 2026 Open-Source OCR & PDF-to-Markdown NVIDIA L4 Benchmarks';
+const description = isZh
+  ? '基于单卡 NVIDIA L4 (24GB) 真实运行的 10 款开源 OCR 引擎评测总榜，附原始 Markdown 对比、商用协议审查与零上传浏览器脱敏工具。'
+  : 'Verified NVIDIA L4 24GB GPU benchmarks for 10 open-source OCR engines on enterprise PDFs, plus a browser-local PDF-to-Markdown and PII redactor.';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'OpenOCRBench',
+    url: SITE_URL,
+    description,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Dataset',
+    name: 'OpenOCRBench NVIDIA L4 Document AI Benchmark Dataset',
+    description:
+      'Hardware-grounded OCR accuracy, latency, VRAM, and Markdown extraction dataset across 4 synthetic enterprise PDFs on NVIDIA L4 24GB.',
+    license: 'https://opensource.org/licenses/MIT',
+    dateModified: benchmarks.generatedAt,
+  },
+];
+---
+
+<BaseLayout title={title} description={description} locale={locale} jsonLd={jsonLd}>
+  <!-- Direct-to-Content Masthead + Live NVIDIA L4 Standings Above the Fold -->
+  <section class="masthead-band border-b border-[#d5dce6]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 sm:pt-10 sm:pb-12">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8">
+        <div class="max-w-3xl space-y-3">
+          <h1
+            class="font-extrabold text-[#0b1220] leading-[1.06]"
+            style="font-size: clamp(2rem, 4.1vw, 3.25rem);"
+          >
+            {t(locale, 'heroTitle')}
+          </h1>
+          <p class="body-copy max-w-[62ch]">
+            {t(locale, 'heroSubtitle')}
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-2.5 shrink-0">
+          <a href={localizePath(locale, '/tool')} class="btn-primary">
+            {t(locale, 'heroCtaTool')}
+            <span aria-hidden="true">→</span>
+          </a>
+          <span class="meta-copy tabular-nums">
+            {isZh
+              ? `${hw.gpuName || 'NVIDIA L4'} 24GB 实测 · ${benchmarks.generatedAt.slice(0, 10)}`
+              : `Measured on ${hw.gpuName || 'NVIDIA L4'} 24GB · ${benchmarks.generatedAt.slice(0, 10)}`}
+          </span>
+        </div>
+      </div>
+
+      <!-- Live Leaderboard Directly in Opening Viewport -->
+      <LeaderboardTable locale={locale} />
+    </div>
+  </section>
+
+  <!-- Sustained Below-the-Fold Rhythm -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-16">
+    <!-- Side-by-Side PDF Preview vs Real Markdown Diff Inspector -->
+    <PdfMarkdownDiffInspector locale={locale} />
+
+    <!-- Local Browser PDF Redactor Callout Band -->
+    <section class="rounded-xl bg-[#0b1220] text-white px-6 py-8 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div class="space-y-2 max-w-[62ch]">
+        <h2 class="text-[1.5rem] font-bold tracking-tight text-white">
+          {isZh
+            ? '发给大模型之前，先在本地一键清理 PDF 敏感信息'
+            : 'Convert PDFs to Markdown and redact PII locally'}
+        </h2>
+        <p class="text-[0.9375rem] text-slate-300 leading-relaxed">
+          {isZh
+            ? '内置本地 pdfjs-dist 解析与实时正则脱敏，自动隐藏邮箱、手机号、身份证、银行账号与密钥，全程零字节上传服务器。'
+            : 'Extract structured Markdown via local pdfjs-dist and strip emails, phone numbers, IDs, bank accounts, and API keys without uploading a single byte.'}
+        </p>
+      </div>
+      <div class="shrink-0">
+        <a
+          href={localizePath(locale, '/tool')}
+          class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-white text-[#0b1220] hover:bg-slate-100 font-semibold text-[0.9375rem] link-interactive"
+        >
+          {isZh ? '立即打开本地脱敏工具' : 'Launch zero-upload tool'}
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Hardware-Grounded Cost Calculator -->
+    <CostCalculator locale={locale} />
+
+    <!-- Enterprise Commercial License Audit -->
+    <LicenseMatrix locale={locale} />
+
+    <!-- Popular Head-to-Head Comparisons Ledger -->
+    <section class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1">
+          <h2 class="section-heading">
+            {isZh ? '热门开源 OCR 引擎与商用 API 对比' : 'Compare OCR engines side by side'}
+          </h2>
+          <p class="body-copy">
+            {isZh
+              ? '直达高关注度引擎组合的准确率、速度、显存与商用协议深度对决。'
+              : 'Direct accuracy, throughput, peak VRAM, and license comparisons across top engine pairs.'}
+          </p>
+        </div>
+        <a href={localizePath(locale, '/compare')} class="text-[0.9375rem] font-semibold text-[#1447e6] hover:underline shrink-0">
+          {isZh ? `查看全部 ${COMPARE_PAIRS.length} 组对比 →` : `All ${COMPARE_PAIRS.length} comparisons →`}
+        </a>
+      </div>
+
+      <div class="paper-card overflow-hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[#d5dce6]">
+          {COMPARE_PAIRS.filter((p) =>
+            [
+              'paddleocr-vl-vs-glm-ocr',
+              'olmocr-2-vs-chandra',
+              'chandra-vs-dots-ocr',
+              'docling-vs-mineru',
+              'glm-ocr-vs-deepseek-ocr',
+              'dots-ocr-vs-deepseek-ocr',
+              'paddleocr-vl-vs-mineru',
+              'docling-vs-mistral-ocr',
+              'olmocr-2-vs-dots-ocr',
+            ].includes(p.slug),
+          ).map((pair) => {
+            const l = getEngineBySlug(pair.leftSlug);
+            const r = getEngineBySlug(pair.rightSlug);
+            return (
+              <a
+                href={localizePath(locale, `/compare/${pair.slug}`)}
+                class="bg-white p-5 flex flex-col justify-between gap-2.5 row-interactive group"
+              >
+                <div class="flex items-baseline justify-between gap-2">
+                  <span class="font-semibold text-[0.9375rem] text-[#0b1220] group-hover:text-[#1447e6] link-interactive">
+                    {l?.name || pair.leftSlug} vs {r?.name || pair.rightSlug}
+                  </span>
+                  <span class="text-[0.8125rem] font-semibold text-[#1447e6] shrink-0">→</span>
+                </div>
+                <p class="meta-copy">
+                  {isZh ? pair.focusZh : pair.focusEn}
+                </p>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+
+    <!-- Cloud GPU & API Deployment Band -->
+    <AffiliateCtaBox locale={locale} />
+  </div>
+</BaseLayout>

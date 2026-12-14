@@ -1,0 +1,350 @@
+---
+import { getAllDocuments, getVerifiedEngines, outputs } from '../lib/data';
+import { t, type Locale } from '../i18n/translations';
+
+interface Props {
+  locale: Locale;
+  defaultEngineA?: string;
+  defaultEngineB?: string;
+}
+
+const { locale, defaultEngineA, defaultEngineB } = Astro.props;
+const isZh = locale === 'zh';
+const docs = getAllDocuments();
+const verifiedEngines = getVerifiedEngines();
+
+const initialA = defaultEngineA && verifiedEngines.some((e) => e.slug === defaultEngineA)
+  ? defaultEngineA
+  : verifiedEngines[0]?.slug || 'ground-truth';
+const initialB = defaultEngineB && (defaultEngineB === 'ground-truth' || verifiedEngines.some((e) => e.slug === defaultEngineB))
+  ? defaultEngineB
+  : verifiedEngines[1]?.slug || 'ground-truth';
+
+const payload = {
+  docs: docs.map((d) => ({
+    id: d.id,
+    title: isZh ? d.titleZh : d.titleEn,
+    desc: isZh ? d.descZh : d.descEn,
+    pdfUrl: d.pdfUrl,
+    previewUrl: d.previewUrl,
+    pdfType: d.pdfType,
+    language: d.language,
+  })),
+  engines: verifiedEngines.map((e) => ({
+    slug: e.slug,
+    name: e.name,
+    license: e.license,
+    documents: e.documents,
+  })),
+  outputs,
+};
+---
+
+<section id="diff-inspector" class="space-y-5 scroll-mt-20">
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div class="space-y-1">
+      <h2 class="section-heading">
+        {t(locale, 'diffTitle')}
+      </h2>
+      <p class="body-copy max-w-[65ch]">
+        {t(locale, 'diffSubtitle')}
+      </p>
+    </div>
+
+    <!-- Connected Segmented Controls for Mode & Layout -->
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      <div class="segmented-track" role="group" aria-label={isZh ? '输出视图' : 'Output format'}>
+        <button type="button" data-mode="raw" data-active="true" class="diff-mode-btn segmented-item">
+          {t(locale, 'diffRaw')}
+        </button>
+        <button type="button" data-mode="rendered" data-active="false" class="diff-mode-btn segmented-item">
+          {t(locale, 'diffRendered')}
+        </button>
+      </div>
+      <div class="segmented-track" role="group" aria-label={isZh ? '分栏模式' : 'Pane layout'}>
+        <button type="button" data-layout="split" data-active="true" class="diff-layout-btn segmented-item">
+          {t(locale, 'diffSplit')}
+        </button>
+        <button type="button" data-layout="single" data-active="false" class="diff-layout-btn segmented-item">
+          {t(locale, 'diffSingle')}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connected Document Studio Container -->
+  <div class="paper-card overflow-hidden">
+    <!-- Connected 4-Column Document Selector Strip -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[#d5dce6] border-b border-[#d5dce6]" role="tablist">
+      {docs.map((d, idx) => (
+        <button
+          type="button"
+          role="tab"
+          data-doc-id={d.id}
+          data-active={idx === 0 ? 'true' : 'false'}
+          class={`diff-doc-tab text-left px-4 py-3.5 cursor-pointer transition-[background-color,color] duration-150 ${
+            idx === 0
+              ? 'bg-[#0b1220] text-white'
+              : 'bg-white text-[#0b1220] hover:bg-[#f3f5f9]'
+          }`}
+        >
+          <div class="text-[0.8125rem] opacity-75 truncate">
+            {d.filename} · {d.pdfType === 'scanned' ? (isZh ? '扫描件' : 'Scanned') : d.language === 'zh' ? 'ZH/EN' : 'Native'}
+          </div>
+          <div class="font-semibold text-[0.9375rem] mt-0.5 truncate">{isZh ? d.titleZh : d.titleEn}</div>
+        </button>
+      ))}
+    </div>
+
+    <!-- Main Studio Split: Left PDF Preview + Right Markdown Panes separated by 1px hairline -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 divide-y xl:divide-y-0 xl:divide-x divide-[#d5dce6]">
+      <!-- Left: Input PDF Page Preview -->
+      <div class="xl:col-span-4 flex flex-col bg-[#f8fafc]">
+        <div class="px-4 py-3 border-b border-[#d5dce6] flex items-center justify-between gap-2">
+          <span class="text-[0.8125rem] font-semibold text-[#344054]">
+            {t(locale, 'diffInputDoc')}
+          </span>
+          <a
+            id="diff-pdf-download"
+            href={docs[0]?.pdfUrl || '#'}
+            target="_blank"
+            rel="noopener"
+            class="text-[0.8125rem] font-semibold text-[#1447e6] hover:underline"
+          >
+            {t(locale, 'diffDownloadPdf')} ↗
+          </a>
+        </div>
+        <div class="p-4 flex-1">
+          <img
+            id="diff-preview-img"
+            src={docs[0]?.previewUrl || ''}
+            alt={docs[0]?.titleEn || 'PDF preview'}
+            loading="lazy"
+            class="w-full h-auto block rounded border border-[#d5dce6] bg-white"
+          />
+          <p id="diff-doc-desc" class="meta-copy mt-3">
+            {isZh ? docs[0]?.descZh : docs[0]?.descEn}
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: Engine A & Engine B Markdown Comparison -->
+      <div id="diff-engines-grid" class="xl:col-span-8 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#d5dce6]">
+        <!-- Pane A -->
+        <div class="flex flex-col bg-white">
+          <div class="px-4 py-3 border-b border-[#d5dce6] bg-[#f8fafc] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="diff-select-a" class="text-[0.8125rem] font-semibold text-[#1447e6]">
+                {t(locale, 'diffEngineA')}
+              </label>
+              <select
+                id="diff-select-a"
+                class="px-2.5 py-1 rounded-md text-[0.8125rem] font-semibold bg-white border border-[#bcc7d6] text-[#0b1220] focus:outline-none focus:border-[#1447e6]"
+              >
+                {verifiedEngines.map((e) => (
+                  <option value={e.slug} selected={e.slug === initialA}>{e.name}</option>
+                ))}
+                <option value="ground-truth">{t(locale, 'diffGroundTruth')}</option>
+              </select>
+            </div>
+            <div id="diff-metrics-a" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] tabular-nums text-[#475467]"></div>
+          </div>
+          <div class="p-4 flex-1">
+            <pre
+              id="diff-raw-a"
+              class="text-[0.8125rem] font-mono leading-relaxed text-[#0b1220] whitespace-pre-wrap break-words max-h-[540px] overflow-y-auto bg-[#f3f5f9] rounded-md p-3.5"
+            ></pre>
+            <div
+              id="diff-rendered-a"
+              class="hidden md-preview max-h-[540px] overflow-y-auto"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Pane B -->
+        <div id="diff-pane-b" class="flex flex-col bg-white">
+          <div class="px-4 py-3 border-b border-[#d5dce6] bg-[#f8fafc] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="diff-select-b" class="text-[0.8125rem] font-semibold text-[#344054]">
+                {t(locale, 'diffEngineB')}
+              </label>
+              <select
+                id="diff-select-b"
+                class="px-2.5 py-1 rounded-md text-[0.8125rem] font-semibold bg-white border border-[#bcc7d6] text-[#0b1220] focus:outline-none focus:border-[#1447e6]"
+              >
+                {verifiedEngines.map((e) => (
+                  <option value={e.slug} selected={e.slug === initialB}>{e.name}</option>
+                ))}
+                <option value="ground-truth" selected={initialB === 'ground-truth'}>{t(locale, 'diffGroundTruth')}</option>
+              </select>
+            </div>
+            <div id="diff-metrics-b" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] tabular-nums text-[#475467]"></div>
+          </div>
+          <div class="p-4 flex-1">
+            <pre
+              id="diff-raw-b"
+              class="text-[0.8125rem] font-mono leading-relaxed text-[#0b1220] whitespace-pre-wrap break-words max-h-[540px] overflow-y-auto bg-[#f3f5f9] rounded-md p-3.5"
+            ></pre>
+            <div
+              id="diff-rendered-b"
+              class="hidden md-preview max-h-[540px] overflow-y-auto"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script id="diff-payload-json" type="application/json" set:html={JSON.stringify(payload)} />
+
+<script>
+  import { renderMarkdownSafe } from '../lib/markdown';
+
+  interface DiffDoc {
+    id: string;
+    title: string;
+    desc: string;
+    pdfUrl: string;
+    previewUrl: string;
+    pdfType: string;
+    language: string;
+  }
+  interface DiffEngine {
+    slug: string;
+    name: string;
+    license: string;
+    documents: Record<string, { sec: number; charAccuracyPct: number; keyCellsMatched: number; keyCellsTotal: number; outputChars: number }>;
+  }
+  interface DiffPayload {
+    docs: DiffDoc[];
+    engines: DiffEngine[];
+    outputs: {
+      groundTruth: Record<string, string>;
+      engines: Record<string, Record<string, string>>;
+    };
+  }
+
+  const rawJson = document.getElementById('diff-payload-json')?.textContent;
+  if (rawJson) {
+    const data = JSON.parse(rawJson) as DiffPayload;
+    let activeDocId = data.docs[0]?.id || 'invoice-en';
+    let viewMode: 'raw' | 'rendered' = 'raw';
+
+    const selectA = document.getElementById('diff-select-a') as HTMLSelectElement | null;
+    const selectB = document.getElementById('diff-select-b') as HTMLSelectElement | null;
+    const rawA = document.getElementById('diff-raw-a');
+    const rawB = document.getElementById('diff-raw-b');
+    const renA = document.getElementById('diff-rendered-a');
+    const renB = document.getElementById('diff-rendered-b');
+    const metA = document.getElementById('diff-metrics-a');
+    const metB = document.getElementById('diff-metrics-b');
+    const previewImg = document.getElementById('diff-preview-img') as HTMLImageElement | null;
+    const pdfDl = document.getElementById('diff-pdf-download') as HTMLAnchorElement | null;
+    const docDesc = document.getElementById('diff-doc-desc');
+    const paneB = document.getElementById('diff-pane-b');
+    const grid = document.getElementById('diff-engines-grid');
+
+    function getMd(engineSlug: string, docId: string): string {
+      if (engineSlug === 'ground-truth') return data.outputs.groundTruth[docId] || '';
+      return data.outputs.engines[engineSlug]?.[docId] ?? '';
+    }
+
+    function renderMetricsBadge(el: HTMLElement | null, engineSlug: string, docId: string) {
+      if (!el) return;
+      if (engineSlug === 'ground-truth') {
+        const gt = data.outputs.groundTruth[docId] || '';
+        el.innerHTML = `<span class="font-semibold text-[#1447e6]">Reference 100%</span><span>${gt.length.toLocaleString()} chars</span>`;
+        return;
+      }
+      const eng = data.engines.find((e) => e.slug === engineSlug);
+      const dm = eng?.documents?.[docId];
+      if (!dm) {
+        el.innerHTML = `<span class="text-[#64748b]">No metrics</span>`;
+        return;
+      }
+      const accCls =
+        dm.charAccuracyPct < 5
+          ? 'text-red-700'
+          : dm.charAccuracyPct >= 85
+          ? 'text-[#047857]'
+          : 'text-amber-700';
+      el.innerHTML = `
+        <span class="font-semibold ${accCls}">Acc ${dm.charAccuracyPct.toFixed(1)}%</span>
+        <span>Cells <strong class="text-[#0b1220]">${dm.keyCellsMatched}/${dm.keyCellsTotal}</strong></span>
+        <span><strong class="text-[#0b1220]">${dm.sec < 0.1 ? dm.sec.toFixed(3) : dm.sec.toFixed(2)}s</strong></span>
+        <span>${dm.outputChars.toLocaleString()} chars</span>
+      `;
+    }
+
+    function updatePane(slug: string, rawEl: HTMLElement | null, renEl: HTMLElement | null, metEl: HTMLElement | null) {
+      const md = getMd(slug, activeDocId);
+      renderMetricsBadge(metEl, slug, activeDocId);
+      if (rawEl) {
+        rawEl.textContent = md || '(Empty output: 0 characters extracted from this document.)';
+        rawEl.classList.toggle('hidden', viewMode !== 'raw');
+      }
+      if (renEl) {
+        renEl.innerHTML = renderMarkdownSafe(md);
+        renEl.classList.toggle('hidden', viewMode !== 'rendered');
+      }
+    }
+
+    function renderAll() {
+      const doc = data.docs.find((d) => d.id === activeDocId);
+      if (doc) {
+        if (previewImg) {
+          previewImg.src = doc.previewUrl;
+          previewImg.alt = doc.title;
+        }
+        if (pdfDl) pdfDl.href = doc.pdfUrl;
+        if (docDesc) docDesc.textContent = doc.desc;
+      }
+      updatePane(selectA?.value || 'ground-truth', rawA, renA, metA);
+      updatePane(selectB?.value || 'ground-truth', rawB, renB, metB);
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('.diff-doc-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activeDocId = tab.dataset.docId || activeDocId;
+        document.querySelectorAll<HTMLButtonElement>('.diff-doc-tab').forEach((el) => {
+          const active = el.dataset.docId === activeDocId;
+          el.dataset.active = active ? 'true' : 'false';
+          el.className = active
+            ? 'diff-doc-tab text-left px-4 py-3.5 cursor-pointer transition-[background-color,color] duration-150 bg-[#0b1220] text-white'
+            : 'diff-doc-tab text-left px-4 py-3.5 cursor-pointer transition-[background-color,color] duration-150 bg-white text-[#0b1220] hover:bg-[#f3f5f9]';
+        });
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('.diff-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        viewMode = (btn.dataset.mode as 'raw' | 'rendered') || 'raw';
+        document.querySelectorAll<HTMLButtonElement>('.diff-mode-btn').forEach((el) => {
+          el.dataset.active = el.dataset.mode === viewMode ? 'true' : 'false';
+        });
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('.diff-layout-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lay = btn.dataset.layout || 'split';
+        document.querySelectorAll<HTMLButtonElement>('.diff-layout-btn').forEach((el) => {
+          el.dataset.active = el.dataset.layout === lay ? 'true' : 'false';
+        });
+        const isSingle = lay === 'single';
+        paneB?.classList.toggle('hidden', isSingle);
+        if (grid) {
+          grid.classList.toggle('md:grid-cols-2', !isSingle);
+          grid.classList.toggle('md:grid-cols-1', isSingle);
+        }
+      });
+    });
+
+    selectA?.addEventListener('change', renderAll);
+    selectB?.addEventListener('change', renderAll);
+    renderAll();
+  }
+</script>

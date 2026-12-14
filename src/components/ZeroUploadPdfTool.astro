@@ -1,0 +1,655 @@
+---
+import type { Locale } from '../i18n/translations';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+---
+
+<div id="zero-upload-tool" data-locale={locale} class="space-y-6">
+  <!-- Privacy guarantee banner -->
+  <div class="rounded-xl bg-slate-900 text-slate-100 p-4 sm:p-5 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 rounded-lg bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0 text-emerald-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-semibold text-white">
+            {isZh ? '100% 浏览器本地离线运行 · 零字节上传' : '100% Client-Side Browser Engine · Zero Bytes Uploaded'}
+          </span>
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+            pdfjs-dist local worker
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1">
+          {isZh
+            ? 'PDF 解析与 PII 敏感信息脱敏全部在您本机浏览器内存中完成，绝不向任何云端接口发送文档。打开开发者工具 Network 面板即可实时验证。'
+            : 'All PDF parsing and PII redaction execute inside your browser memory using a self-hosted PDF.js worker. Inspect DevTools → Network to verify zero uploads.'}
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <span class="inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-emerald-300">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        {isZh ? '上传流量: 0 KB' : 'Uploaded: 0 KB'}
+      </span>
+    </div>
+  </div>
+
+  <!-- Upload + 1-click Sample Controls -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Left Column: Dropzone + PII Redactor Controls -->
+    <div class="lg:col-span-5 space-y-5">
+      <!-- Dropzone -->
+      <div class="paper-card p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-mono font-bold uppercase tracking-wider text-slate-700">
+            {isZh ? '1. 加载本地 PDF 或示例文档' : '1. Load Local PDF or Sample'}
+          </h2>
+          <span id="tool-file-badge" class="text-xs font-mono text-slate-500">
+            {isZh ? '未加载文件' : 'No file loaded'}
+          </span>
+        </div>
+
+        <label
+          id="pdf-dropzone"
+          for="pdf-file-input"
+          class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-blue-600 rounded-xl p-6 text-center cursor-pointer bg-[#faf9f6] hover:bg-blue-50/40 transition-colors"
+        >
+          <svg class="w-8 h-8 text-blue-700 mb-2" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+          <span class="text-sm font-semibold text-slate-900">
+            {isZh ? '拖拽 PDF 到此处，或点击选择本地文件' : 'Drop a PDF here, or click to select from disk'}
+          </span>
+          <span class="text-xs text-slate-500 mt-1">
+            {isZh ? '支持任意文本型 PDF（多页、表格、发票、论文）' : 'Supports multi-page native PDFs, invoices, tables & papers'}
+          </span>
+          <input id="pdf-file-input" type="file" accept="application/pdf,.pdf" class="sr-only" />
+        </label>
+
+        <!-- 1-click sample buttons -->
+        <div class="space-y-2">
+          <div class="text-xs font-mono text-slate-500 uppercase tracking-wider">
+            {isZh ? '一键体验内置实测样本：' : 'One-Click Built-in Samples:'}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-sample-url="/samples/invoice-en.pdf"
+              data-sample-name="invoice-en.pdf"
+              class="sample-load-btn px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <span>⚡</span>
+              <span>{isZh ? '加载示例发票 (含 PII)' : 'Load Sample Invoice PDF'}</span>
+            </button>
+            <button
+              type="button"
+              data-sample-url="/samples/financial-table-zh.pdf"
+              data-sample-name="financial-table-zh.pdf"
+              class="sample-load-btn px-3 py-2 rounded-lg bg-white hover:bg-stone-100 text-slate-800 border border-slate-300 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <span>📊</span>
+              <span>{isZh ? '加载中文财报 PDF' : 'Load Bilingual Earnings PDF'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Local PII Redactor Settings -->
+      <div class="paper-card p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-mono font-bold uppercase tracking-wider text-slate-700">
+            {isZh ? '2. 本地 PII 隐私脱敏规则' : '2. Local PII Redactor Rules'}
+          </h2>
+          <span id="pii-total-badge" class="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+            0 {isZh ? '处已脱敏' : 'redacted'}
+          </span>
+        </div>
+
+        <div class="space-y-2.5 text-sm">
+          {[
+            { id: 'email', labelEn: 'Email Addresses', labelZh: '电子邮箱 (Email)', checked: true },
+            { id: 'phone', labelEn: 'Phone / CN Mobile', labelZh: '电话与国内手机号', checked: true },
+            { id: 'id', labelEn: 'SSN / CN Resident ID / Tax & Acct ID', labelZh: '身份证 / SSN / 税号与账号 ID', checked: true },
+            { id: 'card', labelEn: 'Credit Cards & Bank Routing/Account', labelZh: '银行卡号 / 汇款路由与账号', checked: true },
+            { id: 'secret', labelEn: 'API Keys, Tokens & Cloud Secrets', labelZh: 'API 密钥与 Token (sk-/ghp_/AKIA)', checked: true },
+            { id: 'ip', labelEn: 'IPv4 Network Addresses', labelZh: 'IPv4 网络地址', checked: true },
+          ].map((rule) => (
+            <label class="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-[#faf9f6] border border-[#e2dfd7] hover:border-slate-300 cursor-pointer">
+              <span class="flex items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  class="pii-toggle w-4 h-4 rounded accent-blue-700"
+                  data-rule={rule.id}
+                  checked={rule.checked}
+                />
+                <span class="text-slate-800 font-medium text-xs sm:text-sm">
+                  {isZh ? rule.labelZh : rule.labelEn}
+                </span>
+              </span>
+              <span
+                id={`pii-count-${rule.id}`}
+                class="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600"
+              >
+                0
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <!-- Custom Regex -->
+        <div class="pt-1 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="pii-custom-regex" class="text-xs font-mono font-semibold text-slate-600">
+              {isZh ? '自定义正则脱敏 (可选)' : 'Custom Regex Pattern (Optional)'}
+            </label>
+            <span id="pii-count-custom" class="text-xs font-mono text-slate-500">0</span>
+          </div>
+          <input
+            id="pii-custom-regex"
+            type="text"
+            placeholder={isZh ? '例如: PO-\\d{4}-\\d{4}|Northstar' : 'e.g. PO-\\d{4}-\\d{4}|Northstar'}
+            class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+          <p id="pii-regex-error" class="hidden text-xs text-red-600 font-mono"></p>
+        </div>
+
+        <!-- Redaction style -->
+        <div class="pt-1 space-y-1.5">
+          <label for="pii-style-select" class="text-xs font-mono font-semibold text-slate-600">
+            {isZh ? '替换占位符风格' : 'Redaction Mask Style'}
+          </label>
+          <select
+            id="pii-style-select"
+            class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+          >
+            <option value="tag">{isZh ? '语义标签 ([REDACTED_EMAIL])' : 'Typed Tag ([REDACTED_EMAIL])'}</option>
+            <option value="block">{isZh ? '实心遮罩 (████████)' : 'Solid Block (████████)'}</option>
+            <option value="partial">{isZh ? '部分脱敏 (bi***@example)' : 'Partial Mask (bi***@example)'}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Output Workspace -->
+    <div class="lg:col-span-7 flex flex-col gap-4">
+      <!-- Status / Stats Bar -->
+      <div class="paper-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded bg-slate-100 text-slate-700">
+            {isZh ? '页数:' : 'Pages:'} <strong id="stat-pages" class="text-slate-950">0</strong>
+          </span>
+          <span class="px-2.5 py-1 rounded bg-slate-100 text-slate-700">
+            {isZh ? '字符:' : 'Chars:'} <strong id="stat-chars" class="text-slate-950">0</strong>
+          </span>
+          <span class="px-2.5 py-1 rounded bg-slate-100 text-slate-700">
+            {isZh ? '耗时:' : 'Time:'} <strong id="stat-ms" class="text-slate-950">0 ms</strong>
+          </span>
+          <span id="stat-status" class="text-blue-700 font-semibold">
+            {isZh ? '等待载入 PDF...' : 'Ready — drop a PDF or click Load Sample'}
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-copy-md"
+            type="button"
+            disabled
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white transition-colors cursor-pointer"
+          >
+            {isZh ? '复制脱敏 Markdown' : 'Copy Redacted .md'}
+          </button>
+          <button
+            id="btn-download-md"
+            type="button"
+            disabled
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-700 hover:bg-blue-800 disabled:opacity-40 text-white transition-colors cursor-pointer"
+          >
+            {isZh ? '下载 .md' : 'Download .md'}
+          </button>
+        </div>
+      </div>
+
+      <!-- Scanned warning banner (shown dynamically if PDF has image-only pages) -->
+      <div id="scanned-warning" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-4 text-xs sm:text-sm text-amber-950">
+        <strong>{isZh ? '检测到纯图像扫描页面：' : 'Scanned / Image-Only Page Detected: '}</strong>
+        <span id="scanned-warning-text"></span>
+      </div>
+
+      <!-- Output View Mode Switcher -->
+      <div class="paper-card overflow-hidden flex-1 flex flex-col">
+        <div class="border-b border-[#e2dfd7] bg-[#faf9f6] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex rounded-lg border border-[#d6d2c8] bg-white p-0.5 text-xs font-medium">
+            <button type="button" data-view="redacted-raw" class="tool-view-tab px-3 py-1 rounded-md bg-slate-900 text-white cursor-pointer">
+              {isZh ? '脱敏后 Markdown' : 'Redacted Markdown'}
+            </button>
+            <button type="button" data-view="redacted-preview" class="tool-view-tab px-3 py-1 rounded-md text-slate-700 hover:bg-stone-100 cursor-pointer">
+              {isZh ? '高亮渲染预览' : 'Highlighted Preview'}
+            </button>
+            <button type="button" data-view="original-raw" class="tool-view-tab px-3 py-1 rounded-md text-slate-700 hover:bg-stone-100 cursor-pointer">
+              {isZh ? '原始提取 (未脱敏)' : 'Original Unredacted'}
+            </button>
+          </div>
+          <span class="text-[11px] font-mono text-slate-500">
+            {isZh ? '可直接粘贴至 ChatGPT / Claude / 企业 RAG' : 'Safe to paste into LLMs or RAG pipelines'}
+          </span>
+        </div>
+
+        <div class="p-4 flex-1 min-h-[480px] flex flex-col">
+          <textarea
+            id="tool-output-raw"
+            readonly
+            spellcheck="false"
+            placeholder={isZh ? '点击左侧「加载示例发票 (含 PII)」即可立即体验本地 PDF 转 Markdown 与实时脱敏...' : 'Click "Load Sample Invoice PDF" on the left to test zero-upload PDF-to-Markdown conversion and live PII redaction...'}
+            class="w-full flex-1 min-h-[450px] font-mono text-xs leading-relaxed text-slate-800 bg-[#faf9f6] border border-[#e2dfd7] rounded-lg p-4 focus:outline-none resize-y"
+          ></textarea>
+          <div
+            id="tool-output-preview"
+            class="hidden md-preview flex-1 min-h-[450px] max-h-[620px] overflow-y-auto bg-white border border-[#e2dfd7] rounded-lg p-5"
+          ></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import * as pdfjsLib from 'pdfjs-dist';
+  import { renderMarkdownSafe } from '../lib/markdown';
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+
+  const root = document.getElementById('zero-upload-tool');
+  const locale = root?.dataset.locale === 'zh' ? 'zh' : 'en';
+
+  const fileInput = document.getElementById('pdf-file-input') as HTMLInputElement | null;
+  const dropzone = document.getElementById('pdf-dropzone');
+  const fileBadge = document.getElementById('tool-file-badge');
+  const statPages = document.getElementById('stat-pages');
+  const statChars = document.getElementById('stat-chars');
+  const statMs = document.getElementById('stat-ms');
+  const statStatus = document.getElementById('stat-status');
+  const totalBadge = document.getElementById('pii-total-badge');
+  const customRegexInput = document.getElementById('pii-custom-regex') as HTMLInputElement | null;
+  const regexErrEl = document.getElementById('pii-regex-error');
+  const styleSelect = document.getElementById('pii-style-select') as HTMLSelectElement | null;
+  const outRaw = document.getElementById('tool-output-raw') as HTMLTextAreaElement | null;
+  const outPreview = document.getElementById('tool-output-preview');
+  const btnCopy = document.getElementById('btn-copy-md') as HTMLButtonElement | null;
+  const btnDownload = document.getElementById('btn-download-md') as HTMLButtonElement | null;
+  const scanWarn = document.getElementById('scanned-warning');
+  const scanWarnText = document.getElementById('scanned-warning-text');
+
+  let rawExtractedMarkdown = '';
+  let redactedMarkdown = '';
+  let currentFileName = 'document';
+  let activeView: 'redacted-raw' | 'redacted-preview' | 'original-raw' = 'redacted-raw';
+
+  interface TextAtom {
+    str: string;
+    x: number;
+    y: number;
+    w: number;
+    fontSize: number;
+  }
+
+  function formatLineAsMarkdown(atoms: TextAtom[], medianFont: number): { text: string; cells: string[]; isHeading: number } {
+    const sorted = [...atoms].sort((a, b) => a.x - b.x);
+    const avgFont = sorted.reduce((acc, a) => acc + a.fontSize, 0) / Math.max(sorted.length, 1);
+
+    // Group into horizontal column cells when separated by clear whitespace gap
+    const cells: string[] = [];
+    let currentCell = '';
+    let prevRight = sorted[0]?.x ?? 0;
+
+    for (let i = 0; i < sorted.length; i++) {
+      const a = sorted[i];
+      const gap = a.x - prevRight;
+      if (i > 0 && gap > Math.max(18, medianFont * 1.9)) {
+        if (currentCell.trim()) cells.push(currentCell.trim());
+        currentCell = a.str;
+      } else if (i > 0 && gap > Math.max(2.2, medianFont * 0.22) && !currentCell.endsWith(' ') && !a.str.startsWith(' ')) {
+        currentCell += ' ' + a.str;
+      } else {
+        currentCell += a.str;
+      }
+      prevRight = a.x + Math.max(a.w, a.str.length * a.fontSize * 0.45);
+    }
+    if (currentCell.trim()) cells.push(currentCell.trim());
+
+    const joined = cells.join('   ').replace(/\s{2,}/g, ' ').trim();
+    let isHeading = 0;
+    if (cells.length === 1 && joined.length > 0 && joined.length < 110) {
+      if (avgFont >= medianFont * 1.4) isHeading = 1;
+      else if (avgFont >= medianFont * 1.15) isHeading = 2;
+    }
+    return { text: joined, cells, isHeading };
+  }
+
+  async function extractPdfToMarkdown(buffer: ArrayBuffer): Promise<{ markdown: string; pages: number; scannedPages: number[] }> {
+    const loadingTask = pdfjsLib.getDocument({ data: buffer });
+    const pdf = await loadingTask.promise;
+    const pageMarkdowns: string[] = [];
+    const scannedPages: number[] = [];
+
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+      const page = await pdf.getPage(pageNum);
+      const tc = await page.getTextContent();
+      const atoms: TextAtom[] = [];
+
+      for (const rawItem of tc.items) {
+        if (!('str' in rawItem)) continue;
+        const str = rawItem.str;
+        if (!str || !str.trim()) continue;
+        const t = rawItem.transform;
+        const fontSize = Math.hypot(t[0], t[1]) || 10;
+        atoms.push({
+          str,
+          x: t[4],
+          y: t[5],
+          w: rawItem.width || 0,
+          fontSize,
+        });
+      }
+
+      if (atoms.length === 0) {
+        scannedPages.push(pageNum);
+        pageMarkdowns.push(
+          locale === 'zh'
+            ? `> ⚠️ 第 ${pageNum} 页未检测到可提取的文本层（疑似纯图像扫描件）。请使用 Docling、MinerU、Marker 或 GLM-OCR 等视觉 OCR 引擎进行识别。`
+            : `> ⚠️ Page ${pageNum} contains no embedded text layer (likely a rasterized scan). Use a visual OCR engine such as Docling, MinerU, Marker, or GLM-OCR.`,
+        );
+        continue;
+      }
+
+      // Compute median font size
+      const sizes = atoms.map((a) => a.fontSize).sort((a, b) => a - b);
+      const medianFont = sizes[Math.floor(sizes.length / 2)] || 10;
+      const yTol = Math.max(3.2, medianFont * 0.48);
+
+      // Cluster into horizontal lines by y descending
+      const sortedByY = [...atoms].sort((a, b) => b.y - a.y || a.x - b.x);
+      const lineClusters: { y: number; atoms: TextAtom[] }[] = [];
+
+      for (const atom of sortedByY) {
+        let placed = false;
+        for (const cluster of lineClusters) {
+          if (Math.abs(cluster.y - atom.y) <= yTol) {
+            cluster.atoms.push(atom);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
+          lineClusters.push({ y: atom.y, atoms: [atom] });
+        }
+      }
+
+      const parsedLines = lineClusters.map((c) => formatLineAsMarkdown(c.atoms, medianFont));
+      const outLines: string[] = [];
+      if (pdf.numPages > 1) {
+        outLines.push(`<!-- Page ${pageNum} -->`);
+      }
+
+      let idx = 0;
+      while (idx < parsedLines.length) {
+        const line = parsedLines[idx];
+        // Detect contiguous table blocks (2+ consecutive lines with >= 3 columns)
+        if (line.cells.length >= 3) {
+          const tableRows: string[][] = [];
+          let j = idx;
+          while (j < parsedLines.length && parsedLines[j].cells.length >= 2) {
+            tableRows.push(parsedLines[j].cells);
+            j++;
+          }
+          if (tableRows.length >= 2) {
+            const colCount = Math.max(...tableRows.map((r) => r.length));
+            const padRow = (r: string[]) => {
+              const padded = [...r];
+              while (padded.length < colCount) padded.push('');
+              return `| ${padded.map((c) => c.replace(/\|/g, '\\|')).join(' | ')} |`;
+            };
+            outLines.push('');
+            outLines.push(padRow(tableRows[0]));
+            outLines.push(`| ${Array(colCount).fill('---').join(' | ')} |`);
+            for (let r = 1; r < tableRows.length; r++) {
+              outLines.push(padRow(tableRows[r]));
+            }
+            outLines.push('');
+            idx = j;
+            continue;
+          }
+        }
+
+        if (line.isHeading === 1) {
+          outLines.push(`\n# ${line.text}\n`);
+        } else if (line.isHeading === 2) {
+          outLines.push(`\n## ${line.text}\n`);
+        } else if (/^[•·▪]\s*/.test(line.text)) {
+          outLines.push(`- ${line.text.replace(/^[•·▪]\s*/, '')}`);
+        } else if (line.text) {
+          outLines.push(line.text);
+        }
+        idx++;
+      }
+
+      pageMarkdowns.push(outLines.join('\n').replace(/\n{3,}/g, '\n\n').trim());
+    }
+
+    return {
+      markdown: pageMarkdowns.join('\n\n---\n\n'),
+      pages: pdf.numPages,
+      scannedPages,
+    };
+  }
+
+  function maskMatch(value: string, tag: string, style: string): string {
+    if (style === 'block') return '████████';
+    if (style === 'partial') {
+      if (value.includes('@')) {
+        const [u, d] = value.split('@');
+        return `${u.slice(0, 2)}***@${d}`;
+      }
+      if (value.length <= 4) return '****';
+      return `${value.slice(0, 2)}***${value.slice(-2)}`;
+    }
+    return `[REDACTED_${tag}]`;
+  }
+
+  function applyRedaction() {
+    if (!rawExtractedMarkdown) {
+      redactedMarkdown = '';
+      renderOutputs();
+      return;
+    }
+    const style = styleSelect?.value || 'tag';
+    const enabled = new Set<string>();
+    document.querySelectorAll<HTMLInputElement>('.pii-toggle').forEach((cb) => {
+      if (cb.checked && cb.dataset.rule) enabled.add(cb.dataset.rule);
+    });
+
+    const rules: { id: string; tag: string; re: RegExp }[] = [
+      { id: 'secret', tag: 'SECRET', re: /\b(?:sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|Bearer\s+[A-Za-z0-9._-]{20,})\b/g },
+      { id: 'email', tag: 'EMAIL', re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g },
+      { id: 'phone', tag: 'PHONE', re: /(?:\+?\d{1,3}[\s.-]?)?\(\d{3}\)[\s.-]?\d{3}[\s.-]\d{4}|\b(?:\+?86[\s-]?)?1[3-9]\d{9}\b|\+\d{1,3}[\s.-]\d{3}[\s.-]\d{3}[\s.-]\d{4}\b/g },
+      { id: 'card', tag: 'BANK_CARD', re: /\b(?:\d{4}[\s-]){3}\d{4}\b|\b(?:ACH\s*Routing|Routing|Account)[:\s#]+\d{8,14}\b/gi },
+      { id: 'id', tag: 'ID', re: /\b\d{3}-\d{2}-\d{4}\b|\b\d{2}-\d{7}\b|\b[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]\b|\bACCT-\d{4}-\d{4}\b/g },
+      { id: 'ip', tag: 'IP', re: /\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g },
+    ];
+
+    let text = rawExtractedMarkdown;
+    let totalCount = 0;
+
+    for (const r of rules) {
+      let count = 0;
+      if (enabled.has(r.id)) {
+        text = text.replace(r.re, (match) => {
+          count++;
+          totalCount++;
+          return maskMatch(match, r.tag, style);
+        });
+      }
+      const cEl = document.getElementById(`pii-count-${r.id}`);
+      if (cEl) cEl.textContent = String(count);
+    }
+
+    // Custom regex
+    const customPattern = customRegexInput?.value.trim() || '';
+    let customCount = 0;
+    if (regexErrEl) regexErrEl.classList.add('hidden');
+    if (customPattern) {
+      try {
+        const customRe = new RegExp(customPattern, 'g');
+        text = text.replace(customRe, (match) => {
+          if (!match) return match;
+          customCount++;
+          totalCount++;
+          return maskMatch(match, 'CUSTOM', style);
+        });
+      } catch (err) {
+        if (regexErrEl) {
+          regexErrEl.textContent = `Regex error: ${(err as Error).message}`;
+          regexErrEl.classList.remove('hidden');
+        }
+      }
+    }
+    const cCustom = document.getElementById('pii-count-custom');
+    if (cCustom) cCustom.textContent = String(customCount);
+    if (totalBadge) {
+      totalBadge.textContent = `${totalCount} ${locale === 'zh' ? '处已脱敏' : 'redacted'}`;
+    }
+
+    redactedMarkdown = text;
+    renderOutputs();
+  }
+
+  function renderOutputs() {
+    if (!outRaw || !outPreview) return;
+    if (activeView === 'redacted-preview') {
+      outRaw.classList.add('hidden');
+      outPreview.classList.remove('hidden');
+      outPreview.innerHTML = renderMarkdownSafe(redactedMarkdown);
+    } else {
+      outPreview.classList.add('hidden');
+      outRaw.classList.remove('hidden');
+      outRaw.value = activeView === 'original-raw' ? rawExtractedMarkdown : redactedMarkdown;
+    }
+  }
+
+  async function processArrayBuffer(buf: ArrayBuffer, filename: string) {
+    currentFileName = filename.replace(/\.pdf$/i, '') || 'document';
+    if (fileBadge) fileBadge.textContent = filename;
+    if (statStatus) statStatus.textContent = locale === 'zh' ? '正在本地解析...' : 'Parsing locally...';
+    const t0 = performance.now();
+    try {
+      const res = await extractPdfToMarkdown(buf);
+      const ms = Math.round(performance.now() - t0);
+      rawExtractedMarkdown = res.markdown;
+      if (statPages) statPages.textContent = String(res.pages);
+      if (statChars) statChars.textContent = res.markdown.length.toLocaleString();
+      if (statMs) statMs.textContent = `${ms} ms`;
+      if (statStatus) statStatus.textContent = locale === 'zh' ? '本地解析完成 ✓' : 'Parsed locally ✓';
+      if (btnCopy) btnCopy.disabled = false;
+      if (btnDownload) btnDownload.disabled = false;
+
+      if (res.scannedPages.length > 0 && scanWarn && scanWarnText) {
+        scanWarn.classList.remove('hidden');
+        scanWarnText.textContent =
+          locale === 'zh'
+            ? `第 ${res.scannedPages.join(', ')} 页无内嵌文字层，纯浏览器文本解析器无法识别图像文字。请参考首页榜单选择 Docling / MinerU / GLM-OCR 等视觉 OCR 引擎。`
+            : `Page(s) ${res.scannedPages.join(', ')} have no embedded text layer. Use a visual OCR engine (Docling, MinerU, Marker, GLM-OCR) from our leaderboard for scanned PDFs.`;
+      } else {
+        scanWarn?.classList.add('hidden');
+      }
+
+      applyRedaction();
+    } catch (err) {
+      if (statStatus) statStatus.textContent = `Error: ${(err as Error).message}`;
+    }
+  }
+
+  fileInput?.addEventListener('change', async () => {
+    const f = fileInput.files?.[0];
+    if (!f) return;
+    await processArrayBuffer(await f.arrayBuffer(), f.name);
+  });
+
+  dropzone?.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('border-blue-600', 'bg-blue-50/60');
+  });
+  dropzone?.addEventListener('dragleave', () => {
+    dropzone.classList.remove('border-blue-600', 'bg-blue-50/60');
+  });
+  dropzone?.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('border-blue-600', 'bg-blue-50/60');
+    const f = e.dataTransfer?.files?.[0];
+    if (!f) return;
+    await processArrayBuffer(await f.arrayBuffer(), f.name);
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.sample-load-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const url = btn.dataset.sampleUrl;
+      const name = btn.dataset.sampleName || 'sample.pdf';
+      if (!url) return;
+      if (statStatus) statStatus.textContent = locale === 'zh' ? '正在加载内置样本...' : 'Loading sample PDF...';
+      const resp = await fetch(url);
+      if (!resp.ok) {
+        if (statStatus) statStatus.textContent = `Failed to load ${url}`;
+        return;
+      }
+      await processArrayBuffer(await resp.arrayBuffer(), name);
+    });
+  });
+
+  document.querySelectorAll<HTMLInputElement>('.pii-toggle').forEach((cb) => {
+    cb.addEventListener('change', applyRedaction);
+  });
+  customRegexInput?.addEventListener('input', applyRedaction);
+  styleSelect?.addEventListener('change', applyRedaction);
+
+  document.querySelectorAll<HTMLButtonElement>('.tool-view-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const v = tab.dataset.view as typeof activeView;
+      if (!v) return;
+      activeView = v;
+      document.querySelectorAll<HTMLButtonElement>('.tool-view-tab').forEach((el) => {
+        const active = el.dataset.view === v;
+        el.className = active
+          ? 'tool-view-tab px-3 py-1 rounded-md bg-slate-900 text-white cursor-pointer'
+          : 'tool-view-tab px-3 py-1 rounded-md text-slate-700 hover:bg-stone-100 cursor-pointer';
+      });
+      renderOutputs();
+    });
+  });
+
+  btnCopy?.addEventListener('click', async () => {
+    if (!redactedMarkdown) return;
+    await navigator.clipboard.writeText(redactedMarkdown);
+    const orig = btnCopy.textContent;
+    btnCopy.textContent = locale === 'zh' ? '已复制 ✓' : 'Copied ✓';
+    setTimeout(() => {
+      btnCopy.textContent = orig;
+    }, 1500);
+  });
+
+  btnDownload?.addEventListener('click', () => {
+    if (!redactedMarkdown) return;
+    const blob = new Blob([redactedMarkdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${currentFileName}-redacted.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+</script>

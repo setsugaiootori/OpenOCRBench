@@ -1,0 +1,78 @@
+---
+import { getAllEngines } from '../lib/data';
+import { t, localizePath, type Locale } from '../i18n/translations';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+const engines = getAllEngines();
+
+const tierMeta = {
+  permissive: {
+    labelEn: 'Commercial safe',
+    labelZh: '免费商用无忧',
+    cls: 'text-[#047857]',
+  },
+  'commercial-cap': {
+    labelEn: 'Revenue cap',
+    labelZh: '存在营收上限',
+    cls: 'text-amber-700',
+  },
+  copyleft: {
+    labelEn: 'Legal review',
+    labelZh: '需法务复核',
+    cls: 'text-orange-700',
+  },
+  proprietary: {
+    labelEn: 'Cloud API only',
+    labelZh: '闭源云端 API',
+    cls: 'text-[#475467]',
+  },
+};
+---
+
+<section class="space-y-5">
+  <div class="space-y-1">
+    <h2 class="section-heading">
+      {t(locale, 'licenseMatrixTitle')}
+    </h2>
+    <p class="body-copy max-w-[65ch]">
+      {t(locale, 'licenseMatrixSubtitle')}
+    </p>
+  </div>
+
+  <div class="paper-card overflow-hidden">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-[#d5dce6]">
+      {engines.map((e) => {
+        const tm = tierMeta[e.licenseTier];
+        return (
+          <div class="bg-white p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-baseline justify-between gap-2">
+                <a href={localizePath(locale, `/models/${e.slug}`)} class="font-semibold text-[0.9375rem] text-[#0b1220] hover:text-[#1447e6] link-interactive">
+                  {e.name}
+                </a>
+                <span class={`text-[0.8125rem] font-semibold shrink-0 ${tm.cls}`}>
+                  {isZh ? tm.labelZh : tm.labelEn}
+                </span>
+              </div>
+              <div class="meta-copy font-medium">{e.license}</div>
+              <p class="meta-copy">
+                {isZh ? e.licenseWarningZh : e.licenseWarningEn}
+              </p>
+            </div>
+            <div class="pt-3 border-t border-[#e8edf4] flex items-center justify-between meta-copy">
+              <span>{e.scannedReady ? (isZh ? '支持扫描件 OCR' : 'Scanned OCR ready') : (isZh ? '仅文本层 PDF' : 'Text layer only')}</span>
+              <a href={localizePath(locale, `/models/${e.slug}`)} class="text-[#1447e6] hover:underline font-semibold">
+                {isZh ? '详情 →' : 'Inspect →'}
+              </a>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</section>

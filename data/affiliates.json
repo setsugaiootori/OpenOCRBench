@@ -1,0 +1,80 @@
+{
+  "notice": "Replace placeholder referral URLs below with your live affiliate links once approved. All site-wide CTAs (AffiliateCtaBox and CostCalculator) read from this single file.",
+  "partners": {
+    "vastai": {
+      "id": "vastai",
+      "name": "Vast.ai NVIDIA L4",
+      "category": "gpu_cloud",
+      "commissionNote": "Vast.ai referral program (~3% lifetime commission; replace ref_id with your live partner ID)",
+      "badgeEn": "~$0.42 / hr",
+      "badgeZh": "约 $0.42 / 小时",
+      "priceNoteEn": "Lowest-cost dedicated 24GB L4 instances",
+      "priceNoteZh": "性价比最高的独立 24GB L4 算力市场",
+      "descEn": "Rent dedicated NVIDIA L4 24GB GPUs for high-volume self-hosted Docling, GLM-OCR, DeepSeek-OCR, or MinerU batch queues.",
+      "descZh": "按小时租用独立 NVIDIA L4 24GB 显卡，大批量自托管 Docling、GLM-OCR、DeepSeek-OCR 或 MinerU 成本可降至云 API 的 1/5 以下。",
+      "ctaEn": "Launch L4 on Vast.ai",
+      "ctaZh": "前往 Vast.ai 租用 L4",
+      "url": "https://cloud.vast.ai/?ref_id=904253"
+    },
+    "novita": {
+      "id": "novita",
+      "name": "Novita.ai GPU & API",
+      "category": "gpu_cloud",
+      "commissionNote": "Novita.ai live affiliate program (10% cash commission)",
+      "badgeEn": "Pay-Per-Second GPU",
+      "badgeZh": "按秒计费 GPU / API",
+      "priceNoteEn": "RTX 4090 / L4 pods & Serverless OCR inference",
+      "priceNoteZh": "高性价比 RTX 4090 / L4 容器与 Serverless 推理",
+      "descEn": "Launch dedicated RTX 4090 or L4 GPUs in seconds to self-host Docling, GLM-OCR, Marker, or DeepSeek-OCR at a fraction of cloud OCR API pricing.",
+      "descZh": "秒级拉起 RTX 4090 / L4 显卡容器部署 Docling、GLM-OCR、Marker 或 DeepSeek-OCR，大批量文档解析成本远低于商用 API。",
+      "ctaEn": "Deploy on Novita.ai",
+      "ctaZh": "前往 Novita.ai 租卡部署",
+      "url": "https://novita.ai/?ref=odq3njj&utm_source=affiliate"
+    },
+    "runpod": {
+      "id": "runpod",
+      "name": "RunPod Serverless & L4",
+      "category": "gpu_cloud",
+      "commissionNote": "RunPod referral / PartnerStack program (replace ref with your live affiliate code)",
+      "badgeEn": "~$0.79 / hr",
+      "badgeZh": "约 $0.79 / 小时",
+      "priceNoteEn": "Zero-cold-idle autoscaling GPU workers",
+      "priceNoteZh": "支持 Serverless 自动扩缩容与安全云",
+      "descEn": "Deploy containerized OCR pipelines (Docling, vLLM + GLM-OCR, Marker) with SOC2 Secure Cloud and per-second serverless GPU billing.",
+      "descZh": "一键部署 Docling、vLLM + GLM-OCR 或 Marker 容器，提供 SOC2 安全云与按秒计费的 Serverless GPU 弹性扩缩容。",
+      "ctaEn": "Deploy on RunPod",
+      "ctaZh": "前往 RunPod 部署",
+      "url": "https://www.runpod.io/?ref=openocrbench"
+    },
+    "mistral": {
+      "id": "mistral",
+      "name": "Mistral OCR 2 API",
+      "category": "managed_ocr_api",
+      "commissionNote": "Official Mistral Console reference link (swap in partner/referral URL if applicable)",
+      "badgeEn": "$1.00 / 1K pages",
+      "badgeZh": "$1.00 / 千页",
+      "priceNoteEn": "Zero-ops cloud API ($0.50/1K batch)",
+      "priceNoteZh": "免运维云端 API（批处理 $0.50/千页）",
+      "descEn": "Best managed API baseline when you want instant global throughput without managing CUDA drivers or GPU clusters.",
+      "descZh": "无需维护 CUDA 驱动与显卡集群，直接按页调用的高速商用多模态 OCR API 基线。",
+      "ctaEn": "Try Mistral OCR API",
+      "ctaZh": "查看 Mistral OCR 文档",
+      "url": "https://console.mistral.ai/"
+    },
+    "llamacloud": {
+      "id": "llamacloud",
+      "name": "LlamaParse (LlamaCloud)",
+      "category": "managed_ocr_api",
+      "commissionNote": "Official LlamaCloud reference link (swap in partner/referral URL if applicable)",
+      "badgeEn": "$3.00 / 1K pages",
+      "badgeZh": "$3.00 / 千页",
+      "priceNoteEn": "Managed agentic parsing for RAG",
+      "priceNoteZh": "LlamaIndex 官方托管解析服务",
+      "descEn": "Turnkey document parsing integrated directly with LlamaIndex workflows for teams prioritizing fast RAG prototyping.",
+      "descZh": "与 LlamaIndex 生态原生打通的托管文档解析接口，适合注重敏捷搭建 RAG 原型的团队。",
+      "ctaEn": "Explore LlamaCloud",
+      "ctaZh": "查看 LlamaCloud",
+      "url": "https://cloud.llamaindex.ai/"
+    }
+  }
+}

@@ -1,0 +1,275 @@
+---
+import { getAllEngines, formatMetric, type EngineRecord } from '../lib/data';
+import { t, localizePath, type Locale } from '../i18n/translations';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+const engines = getAllEngines();
+
+function licenseBadgeClass(tier: EngineRecord['licenseTier']): string {
+  switch (tier) {
+    case 'permissive':
+      return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+    case 'commercial-cap':
+      return 'bg-amber-50 text-amber-900 border-amber-300';
+    case 'copyleft':
+      return 'bg-orange-50 text-orange-900 border-orange-300';
+    case 'proprietary':
+      return 'bg-slate-100 text-slate-700 border-slate-300';
+  }
+}
+
+function statusMeta(e: EngineRecord): { label: string; cls: string } {
+  if (e.status === 'verified') {
+    return { label: t(locale, 'statusVerified'), cls: 'text-[#047857]' };
+  }
+  if (e.status === 'reference') {
+    return { label: t(locale, 'statusReference'), cls: 'text-[#344054]' };
+  }
+  if (e.status === 'pending') {
+    return { label: t(locale, 'statusPending'), cls: 'text-amber-700' };
+  }
+  return { label: t(locale, 'statusUnavailable'), cls: 'text-red-700' };
+}
+---
+
+<section id="leaderboard" class="paper-card overflow-hidden">
+  <!-- Filter Segmented Track + Sort Select -->
+  <div class="px-4 py-3.5 sm:px-5 border-b border-[#d5dce6] bg-[#f8fafc] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div class="segmented-track" role="group" aria-label={isZh ? '按类型筛选引擎' : 'Filter engines'}>
+      {[
+        { key: 'all', label: t(locale, 'filterAll') },
+        { key: 'open-source', label: t(locale, 'filterOpenSource') },
+        { key: 'commercial', label: t(locale, 'filterCommercial') },
+        { key: 'scanned', label: t(locale, 'filterScanned') },
+        { key: 'permissive', label: t(locale, 'filterPermissive') },
+      ].map((f, idx) => (
+        <button
+          type="button"
+          data-filter={f.key}
+          data-active={idx === 0 ? 'true' : 'false'}
+          class="lb-filter-btn segmented-item"
+        >
+          {f.label}
+        </button>
+      ))}
+    </div>
+
+    <div class="flex items-center gap-2.5 shrink-0">
+      <label for="lb-sort-select" class="meta-copy font-medium">
+        {t(locale, 'sortLabel')}
+      </label>
+      <select
+        id="lb-sort-select"
+        class="px-3 py-1.5 rounded-md text-[0.8125rem] font-semibold bg-white border border-[#bcc7d6] text-[#0b1220] focus:outline-none focus:border-[#1447e6]"
+      >
+        <option value="acc">{t(locale, 'sortAcc')}</option>
+        <option value="scanned">{t(locale, 'sortScanned')}</option>
+        <option value="table">{t(locale, 'sortTable')}</option>
+        <option value="speed">{t(locale, 'sortSpeed')}</option>
+        <option value="vram">{t(locale, 'sortVram')}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Table Container -->
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-[#d5dce6] bg-[#f3f5f9] text-[0.8125rem] font-semibold text-[#475467]">
+          <th class="py-3 px-4 min-w-[225px]">{t(locale, 'colEngine')}</th>
+          <th class="py-3 px-3">{t(locale, 'colStatus')}</th>
+          <th class="py-3 px-3 text-right whitespace-nowrap">{t(locale, 'colAccuracy')}</th>
+          <th class="py-3 px-3 text-right whitespace-nowrap">{t(locale, 'colScanned')}</th>
+          <th class="py-3 px-3 text-right whitespace-nowrap">{t(locale, 'colTable')}</th>
+          <th class="py-3 px-3 text-right whitespace-nowrap">{t(locale, 'colSpeed')}</th>
+          <th class="py-3 px-3 text-right whitespace-nowrap">{t(locale, 'colVram')}</th>
+          <th class="py-3 px-4">{t(locale, 'colLicense')}</th>
+        </tr>
+      </thead>
+      <tbody id="lb-tbody" class="divide-y divide-[#e8edf4] text-[0.9375rem]">
+        {engines.map((e) => {
+          const st = statusMeta(e);
+          const acc = e.metrics.charAccuracyPct;
+          const scan = e.metrics.scannedAccuracyPct;
+          const tbl = e.metrics.tableAccuracyPct;
+          const sec = e.metrics.secPerPage;
+          const vram = e.metrics.peakVramGb;
+          return (
+            <tr
+              class="lb-row row-interactive"
+              data-category={e.category}
+              data-scanned={e.scannedReady ? 'true' : 'false'}
+              data-permissive={e.licenseTier === 'permissive' ? 'true' : 'false'}
+              data-status={e.status}
+              data-acc={acc ?? -1}
+              data-scan={scan ?? -1}
+              data-table={tbl ?? -1}
+              data-speed={sec ?? 9999}
+              data-vram={vram ?? 9999}
+            >
+              <td class="py-3.5 px-4 align-top min-w-[225px]">
+                <a
+                  href={localizePath(locale, `/models/${e.slug}`)}
+                  class="font-semibold text-[#0b1220] hover:text-[#1447e6] link-interactive whitespace-nowrap"
+                >
+                  {e.name}
+                </a>
+                <div class="meta-copy mt-0.5 tabular-nums">
+                  {e.org}{e.githubStars ? ` · ${e.githubStars}` : ''} · {isZh ? e.architectureZh : e.architectureEn}
+                </div>
+                {e.statusReason && (
+                  <div class="text-[0.8125rem] text-red-700 mt-1 max-w-md">
+                    {e.statusReason}
+                  </div>
+                )}
+              </td>
+
+              <td class="py-3.5 px-3 align-top whitespace-nowrap">
+                <div class={`text-[0.8125rem] font-semibold ${st.cls}`}>
+                  {st.label}
+                </div>
+                {e.apiPricePer1kPages !== null && (
+                  <div class="meta-copy tabular-nums mt-0.5">
+                    ${e.apiPricePer1kPages.toFixed(2)} / 1K p
+                  </div>
+                )}
+              </td>
+
+              <td class="py-3.5 px-3 align-top text-right tabular-nums whitespace-nowrap">
+                {acc !== null ? (
+                  <div class="inline-flex flex-col items-end">
+                    <span class={`font-bold ${acc >= 85 ? 'text-[#047857]' : acc >= 70 ? 'text-[#1447e6]' : 'text-amber-700'}`}>
+                      {acc.toFixed(1)}%
+                    </span>
+                    <div class="w-16 h-1.5 bg-[#e2e8f0] rounded-full overflow-hidden mt-1">
+                      <div
+                        class={`h-full rounded-full ${acc >= 85 ? 'bg-emerald-600' : acc >= 70 ? 'bg-blue-600' : 'bg-amber-500'}`}
+                        style={`width: ${Math.min(100, Math.max(2, acc))}%`}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <span class="meta-copy">{e.status === 'reference' ? (isZh ? '仅价格参考' : 'Pricing ref') : '-'}</span>
+                )}
+              </td>
+
+              <td class="py-3.5 px-3 align-top text-right tabular-nums whitespace-nowrap">
+                {scan !== null ? (
+                  <span class={`font-semibold ${
+                    scan < 5
+                      ? 'text-red-700'
+                      : scan >= 85
+                      ? 'text-[#047857]'
+                      : 'text-[#1447e6]'
+                  }`}>
+                    {scan.toFixed(1)}%
+                  </span>
+                ) : (
+                  <span class="meta-copy">-</span>
+                )}
+              </td>
+
+              <td class="py-3.5 px-3 align-top text-right tabular-nums whitespace-nowrap">
+                {tbl !== null ? (
+                  <span class="font-semibold text-[#0b1220]">{tbl.toFixed(1)}%</span>
+                ) : (
+                  <span class="meta-copy">-</span>
+                )}
+              </td>
+
+              <td class="py-3.5 px-3 align-top text-right tabular-nums whitespace-nowrap">
+                {sec !== null ? (
+                  <div>
+                    <div class="font-semibold text-[#0b1220]">{sec < 0.1 ? sec.toFixed(3) : sec.toFixed(2)} s</div>
+                    {e.metrics.pagesPerMin && (
+                      <div class="meta-copy">{e.metrics.pagesPerMin.toFixed(0)} p/m</div>
+                    )}
+                  </div>
+                ) : (
+                  <span class="meta-copy">-</span>
+                )}
+              </td>
+
+              <td class="py-3.5 px-3 align-top text-right tabular-nums whitespace-nowrap">
+                {vram !== null ? (
+                  <span class="font-medium text-[#344054]">
+                    {vram === 0 ? 'CPU (0 GB)' : `${formatMetric(vram, ' GB', 2)}`}
+                  </span>
+                ) : (
+                  <span class="meta-copy">{e.category === 'commercial' ? 'Cloud' : '-'}</span>
+                )}
+              </td>
+
+              <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                <span class={`inline-block text-[0.8125rem] font-medium px-2 py-0.5 rounded border ${licenseBadgeClass(e.licenseTier)}`}>
+                  {e.license}
+                </span>
+                <div class="mt-1">
+                  <a
+                    href={localizePath(locale, `/models/${e.slug}`)}
+                    class="text-[0.8125rem] font-semibold text-[#1447e6] hover:underline"
+                  >
+                    {t(locale, 'viewDetails')} →
+                  </a>
+                </div>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  const filterBtns = document.querySelectorAll<HTMLButtonElement>('.lb-filter-btn');
+  const sortSelect = document.getElementById('lb-sort-select') as HTMLSelectElement | null;
+  const tbody = document.getElementById('lb-tbody');
+  let activeFilter = 'all';
+
+  function applyFilterAndSort() {
+    if (!tbody) return;
+    const rows = Array.from(tbody.querySelectorAll<HTMLTableRowElement>('.lb-row'));
+    const sortBy = sortSelect?.value || 'acc';
+
+    rows.forEach((row) => {
+      let show = true;
+      if (activeFilter === 'open-source') show = row.dataset.category === 'open-source';
+      else if (activeFilter === 'commercial') show = row.dataset.category === 'commercial';
+      else if (activeFilter === 'scanned') show = row.dataset.scanned === 'true';
+      else if (activeFilter === 'permissive') show = row.dataset.permissive === 'true';
+      row.classList.toggle('hidden', !show);
+    });
+
+    rows.sort((a, b) => {
+      const aVerified = a.dataset.status === 'verified' ? 0 : a.dataset.status === 'reference' ? 1 : 2;
+      const bVerified = b.dataset.status === 'verified' ? 0 : b.dataset.status === 'reference' ? 1 : 2;
+      if (aVerified !== bVerified) return aVerified - bVerified;
+
+      if (sortBy === 'speed') return Number(a.dataset.speed) - Number(b.dataset.speed);
+      if (sortBy === 'vram') return Number(a.dataset.vram) - Number(b.dataset.vram);
+      if (sortBy === 'scanned') return Number(b.dataset.scan) - Number(a.dataset.scan);
+      if (sortBy === 'table') return Number(b.dataset.table) - Number(a.dataset.table);
+      return Number(b.dataset.acc) - Number(a.dataset.acc);
+    });
+
+    rows.forEach((r) => tbody.appendChild(r));
+  }
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.dataset.filter || 'all';
+      filterBtns.forEach((el) => {
+        el.dataset.active = el.dataset.filter === activeFilter ? 'true' : 'false';
+      });
+      applyFilterAndSort();
+    });
+  });
+
+  sortSelect?.addEventListener('change', applyFilterAndSort);
+</script>
